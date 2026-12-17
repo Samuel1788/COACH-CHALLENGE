@@ -1114,12 +1114,10 @@ code {
 }
 
 .edge-value {
-  /* fixed label column + equal-width digits: START and END times line up */
+  /* only the time (START / END labels are on the timeline); equal-width digits */
   display: grid;
-  grid-template-columns: 34px 1fr;
-  align-items: baseline;
-  padding: 0 8px;
-  text-align: left;
+  place-items: center;
+  padding: 0 6px;
   font-variant-numeric: tabular-nums;
   background: var(--red);
   border: 0;
@@ -1127,14 +1125,6 @@ code {
   font-weight: 900;
   font-size: 20px;
   cursor: pointer;
-}
-
-.edge-value small {
-  font-family: var(--font-text);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .editor-play {

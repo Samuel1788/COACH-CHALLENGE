@@ -166,9 +166,8 @@ export default function ClipEditor({ video, onDone }) {
             {NUDGES.slice(0, 2).map((n) => (
               <button key={n} type="button" className="ctrl" onClick={() => moveEdge(which, value + n)} disabled={!player.ready}>{n}s</button>
             ))}
-            <button type="button" className="edge-value" onClick={() => player.seek(value)} disabled={!player.ready}>
-              <small>{which}</small>
-              <span>{formatTime(value)}</span>
+            <button type="button" className="edge-value" onClick={() => player.seek(value)} disabled={!player.ready} aria-label={`${which} ${formatTime(value)}`}>
+              {formatTime(value)}
             </button>
             {NUDGES.slice(2).map((n) => (
               <button key={n} type="button" className="ctrl" onClick={() => moveEdge(which, value + n)} disabled={!player.ready}>+{n}s</button>
