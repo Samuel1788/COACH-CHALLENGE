@@ -571,15 +571,6 @@ code {
   letter-spacing: 0.06em;
 }
 
-.stats-count {
-  font-family: var(--font-text);
-  font-weight: 500;
-  font-size: 13px;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--silver);
-}
-
 .split-bar {
   display: flex;
   height: 22px;

@@ -48,6 +48,25 @@ export function parseYouTubeId(input) {
   return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
 }
 
-export function thumbnailUrl(youtubeId) {
-  return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
+// size: 'hq' (480×360, feed) or 'mq' (320×180, admin list)
+export function thumbnailUrl(youtubeId, size = 'hq') {
+  return `https://i.ytimg.com/vi/${youtubeId}/${size}default.jpg`;
+}
+
+// Player settings shared by the feed and the admin editor:
+// no YouTube controls, muted (browsers only autoplay muted video),
+// playsinline (iPhone plays inside the page, not fullscreen).
+export function playerVars({ autoplay, start }) {
+  return {
+    autoplay: autoplay ? 1 : 0,
+    mute: 1,
+    playsinline: 1,
+    controls: 0,
+    rel: 0,
+    fs: 0,
+    disablekb: 1,
+    iv_load_policy: 3,
+    modestbranding: 1,
+    start: Math.floor(start),
+  };
 }

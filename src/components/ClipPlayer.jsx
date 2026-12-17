@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadYouTubeAPI, thumbnailUrl } from '../lib/youtube.js';
+import { loadYouTubeAPI, thumbnailUrl, playerVars } from '../lib/youtube.js';
 
 // Plays only the [start, end] part of a YouTube video, in a loop.
 // Renders only the video area. The control row lives outside the scrolling
@@ -44,18 +44,8 @@ export default function ClipPlayer({ youtubeId, start, end, cropX = null, active
         videoId: youtubeId,
         width: '100%',
         height: '100%',
-        playerVars: {
-          autoplay: activeRef.current ? 1 : 0,
-          mute: 1,          // browsers (iOS Safari) only autoplay muted video
-          playsinline: 1,   // iPhone: play inside the page, not fullscreen
-          controls: 0,
-          rel: 0,
-          fs: 0,
-          disablekb: 1,
-          iv_load_policy: 3,
-          modestbranding: 1,
-          start: Math.floor(start), // preloaded players wait exactly here
-        },
+        // a preloaded player waits paused exactly at START
+        playerVars: playerVars({ autoplay: activeRef.current, start }),
         events: {
           onReady: (e) => {
             e.target.mute();

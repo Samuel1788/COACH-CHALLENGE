@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
 import { formatTime } from '../../lib/time.js';
+import { percents } from '../../lib/percents.js';
+import { thumbnailUrl } from '../../lib/youtube.js';
 import { useAuth } from '../../lib/AuthContext.jsx';
 import Popup from '../Popup.jsx';
 
@@ -55,7 +57,7 @@ export default function AdminList({ onNew, onEdit }) {
       <ul className="clip-list">
         {videos?.map((video) => (
           <li key={video.id} className="clip-item">
-            <img className="clip-thumb" src={`https://i.ytimg.com/vi/${video.youtube_id}/mqdefault.jpg`} alt="" loading="lazy" />
+            <img className="clip-thumb" src={thumbnailUrl(video.youtube_id, 'mq')} alt="" loading="lazy" />
             <div className="clip-info">
               <strong className="clip-title">{video.title}</strong>
               <span className="clip-meta">
@@ -98,6 +100,6 @@ export default function AdminList({ onNew, onEdit }) {
 function votesText(s) {
   const total = Number(s?.total ?? 0);
   if (!total) return 'No votes yet';
-  const foul = Math.round((Number(s.foul) / total) * 100);
-  return `${total} ${total === 1 ? 'vote' : 'votes'} · Foul ${foul}% · No foul ${100 - foul}%`;
+  const p = percents(s);
+  return `${total} ${total === 1 ? 'vote' : 'votes'} · Foul ${p.foul}% · No foul ${p.noFoul}%`;
 }

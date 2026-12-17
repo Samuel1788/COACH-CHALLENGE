@@ -1347,7 +1347,7 @@ Až potom pošli odkaz ďalším ľuďom.
 
 | Služba | Limit zadarmo | Pre 100 používateľov |
 |---|---|---|
-| Netlify | 300 kreditov mesačne, 1 GB prenosu = 20 kreditov (≈ 15 GB), kredity míňa aj každý deploy | prvá návšteva ≈ 0,7 MB, videá idú z YouTube → stačí s rezervou |
+| Netlify | 300 kreditov mesačne, 1 GB prenosu = 20 kreditov (≈ 15 GB), kredity míňa aj každý deploy | prvá návšteva ≈ 0,3 MB, videá idú z YouTube → stačí s rezervou |
 | Supabase | 50 000 používateľov mesačne, databáza 500 MB, prenos 5 GB | hlasy a zoznam videí majú pár KB → stačí s rezervou |
 
 > **Dobré vedieť:** bezplatný Supabase projekt sa **po týždni bez návštevy uspí**. Dáta ostanú, ale aplikácia nefunguje, kým v Supabase neklikneš **Restore project**. Pri bežnom používaní sa to nestane.
@@ -1356,7 +1356,29 @@ Až potom pošli odkaz ďalším ľuďom.
 
 Limity sa menia (Netlify ich naposledy zmenil v apríli 2026). Aktuálne sú na netlify.com/pricing a supabase.com/pricing.
 
-## 53. ČO MÁŠ SPRAVIŤ TY
+## 53. OPTIMALIZÁCIA A UPRATANIE PRED NASADENÍM
+
+| Zmena | Pred | Po | Prečo |
+|---|---|---|---|
+| `public/logo.png` | 640 × 503 px, 447 kB | 168 × 132 px, 45 kB | zobrazuje sa vo výške 44 px; 132 px stačí aj na ostrý displej (3×) |
+| `public/favicon.png` | 256 × 256 px, 91 kB | 64 × 64 px, 9 kB | ikonka na karte prehliadača je malá |
+| admin (`Admin.jsx` + editor) | v hlavnom balíku pre všetkých | samostatný súbor 12 kB, stiahne sa až po otvorení `/admin` | fanúšik nepotrebuje kód editora |
+| nastavenia YouTube prehrávača | skopírované vo feede aj v editore | jedna funkcia `playerVars()` v `youtube.js` | zmena na jednom mieste platí všade |
+| výpočet percent | v okienku aj v zozname adminu | `src/lib/percents.js` | rovnaké zaokrúhlenie všade |
+| adresa náhľadu v admine | napísaná ručne | `thumbnailUrl(id, 'mq')` | jedna funkcia na náhľady |
+| CSS `.stats-count` | nepoužívaný štýl | zmazaný | po odstránení počtov hlasov |
+
+```jsx
+// App.jsx – admin sa stiahne až keď ho niekto otvorí
+const Admin = lazy(() => import('./pages/Admin.jsx'));
+<Suspense fallback={…Loading…}><Admin /></Suspense>
+```
+
+> **Dobré vedieť:** `npm run build` stále hlási, že hlavný súbor má cez 500 kB. Väčšinu tvorí knižnica Supabase a React. Po kompresii, ktorú Netlify robí sám, je to 145 kB, preto to nie je problém.
+
+Testovacie Python skripty (Playwright, databázové testy) boli iba v dočasnom priečinku mimo projektu a sú zmazané. V projekte nie je žiadny Python.
+
+## 54. ČO MÁŠ SPRAVIŤ TY
 
 | Úloha | Kapitola |
 |---|---|
@@ -1367,7 +1389,7 @@ Limity sa menia (Netlify ich naposledy zmenil v apríli 2026). Aktuálne sú na 
 | Zmazať *TEST clip 1 / 2* a pridať skutočné klipy | 44 |
 | Vyskúšať registráciu nového účtu na telefóne | — |
 
-## 54. OTÁZKY NA KONTROLU POROZUMENIA
+## 55. OTÁZKY NA KONTROLU POROZUMENIA
 
 **1. Prečo musia byť kľúče k Supabase v nastaveniach Netlify, keď ich mám v `.env.local`?**
 *Odpoveď:* `.env.local` je v `.gitignore`, na GitHub sa nedostane. Netlify stavia aplikáciu z GitHubu, takže kľúče mu treba dať zvlášť.
@@ -1383,4 +1405,7 @@ Limity sa menia (Netlify ich naposledy zmenil v apríli 2026). Aktuálne sú na 
 
 **5. Prečo meniť heslo admina pred zverejnením?**
 *Odpoveď:* Admin môže pridávať a mazať videá. Jednoduché heslo sa dá uhádnuť, a keby ho niekto uhádol, RLS by ho pustilo, lebo by bol naozaj prihlásený ako admin.
+
+**6. Prečo sa kód adminu nesťahuje hneď pri otvorení aplikácie?**
+*Odpoveď:* `React.lazy` a dynamický `import()` z neho spravia samostatný súbor. Prehliadač ho stiahne až pri otvorení `/admin`, takže fanúšik načíta menej dát.
 

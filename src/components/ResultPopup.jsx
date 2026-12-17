@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { percents } from '../lib/percents.js';
 import Popup from './Popup.jsx';
 import { UserIcon, WhistleIcon } from './icons.jsx';
 
@@ -54,13 +55,6 @@ export default function ResultPopup({ result, onClose }) {
       <div className="popup-timer" style={{ animationDuration: `${SHOW_MS}ms` }} aria-hidden="true" />
     </Popup>
   );
-}
-
-// Counts -> whole percentages that add up to 100 (0/0 when nobody voted).
-function percents({ total, foul }) {
-  if (!total) return { foul: 0, noFoul: 0 };
-  const f = Math.round((foul / total) * 100);
-  return { foul: f, noFoul: 100 - f };
 }
 
 function SplitBar({ foul, noFoul, mine }) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadYouTubeAPI } from './youtube.js';
+import { loadYouTubeAPI, playerVars } from './youtube.js';
 
 const SCRUB_EVERY = 200; // ms – while dragging, jump at most 5× a second
 
@@ -39,11 +39,7 @@ export function useEditorPlayer(youtubeId, initialTime = 0) {
         videoId: youtubeId,
         width: '100%',
         height: '100%',
-        playerVars: {
-          autoplay: 1, mute: 1, playsinline: 1, controls: 0, rel: 0, fs: 0,
-          disablekb: 1, iv_load_policy: 3, modestbranding: 1,
-          start: Math.floor(initialTime),
-        },
+        playerVars: playerVars({ autoplay: true, start: initialTime }),
         events: {
           onReady: (e) => {
             e.target.mute();
