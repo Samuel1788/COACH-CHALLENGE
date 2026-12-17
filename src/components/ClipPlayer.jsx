@@ -131,14 +131,6 @@ export default function ClipPlayer({ youtubeId, start, end, cropX = null, active
     setUserPaused(playing);
   }
 
-  function replay() {
-    const p = player();
-    if (!p) return;
-    p.seekTo(start, true);
-    p.playVideo();
-    setUserPaused(false);
-  }
-
   function setSpeed(r) {
     const p = player();
     if (!p) return;
@@ -159,7 +151,7 @@ export default function ClipPlayer({ youtubeId, start, end, cropX = null, active
   // Re-sent only when something the bar shows changes (the actions read
   // exactly these values, so they stay up to date).
   useEffect(() => {
-    if (active) onController?.({ ready, playing, rate, rates, togglePlay, replay, setSpeed });
+    if (active) onController?.({ ready, playing, rate, rates, togglePlay, setSpeed });
   }, [active, ready, playing, rate, rates, onController]);
 
   return (

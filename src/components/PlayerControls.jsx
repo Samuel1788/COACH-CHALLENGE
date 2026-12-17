@@ -1,5 +1,6 @@
 // Fixed control row under the scrolling videos. It always controls the
 // video currently on screen (its player passes `ctrl` up to the feed).
+// No Replay: the clip loops by itself until the user scrolls away.
 export default function PlayerControls({ ctrl }) {
   const ready = Boolean(ctrl?.ready);
   const canSlow = (r) => ready && ctrl.rates.includes(r);
@@ -9,7 +10,6 @@ export default function PlayerControls({ ctrl }) {
       <button type="button" className="ctrl" onClick={() => ctrl.togglePlay()} disabled={!ready}>
         {ctrl?.playing ? 'Pause' : 'Play'}
       </button>
-      <button type="button" className="ctrl" onClick={() => ctrl.replay()} disabled={!ready}>Replay</button>
       <button type="button" className="ctrl" onClick={() => ctrl.setSpeed(0.5)} disabled={!canSlow(0.5)} aria-pressed={ctrl?.rate === 0.5}>
         0.5×
       </button>

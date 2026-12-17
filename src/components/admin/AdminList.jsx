@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
 import { formatTime } from '../../lib/time.js';
+import { useAuth } from '../../lib/AuthContext.jsx';
 import Popup from '../Popup.jsx';
 
 // All clips (drafts too) with their votes: edit, publish / hide, delete.
 export default function AdminList({ onNew, onEdit }) {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
   const [videos, setVideos] = useState(null);
   const [stats, setStats] = useState({});
   const [error, setError] = useState('');
@@ -72,6 +75,12 @@ export default function AdminList({ onNew, onEdit }) {
           </li>
         ))}
       </ul>
+
+      {/* The A icon leads here, so the admin signs out here (or in Profile). */}
+      <div className="admin-footer">
+        <Link to="/profile" className="btn btn-ghost btn-small">Profile</Link>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => { navigate('/'); signOut(); }}>Sign out</button>
+      </div>
 
       {toDelete && (
         <Popup title="Delete clip?" tone="red" onClose={() => setToDelete(null)}>

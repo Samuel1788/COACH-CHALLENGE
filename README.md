@@ -292,7 +292,7 @@ Rozloženie obrazovky feedu, zhora nadol:
 |---|---|---|
 | horný bar | 56 px + výrez iPhonu | logo a profil |
 | video | **všetok zvyšok** | `flex: 1`, na iPhone 13 asi 70 % výšky |
-| ovládanie | 40 px | PLAY, REPLAY, 0.5×, 0.25× |
+| ovládanie | 40 px | PLAY, 0.5×, 0.25× |
 | FOUL / NO FOUL | 64 px + spodná lišta | veľké, na dosah palca |
 
 Celá aplikácia má výšku presne `100dvh` a nič sa v nej neposúva. Na počítači je to stĺpec široký max. 480 px v strede obrazovky.
@@ -765,7 +765,7 @@ Supabase má po vytvorení projektu zapnuté potvrdzovanie e-mailu (overené: `m
 
 ## 27. ČO PRÍDE ĎALEJ: KROK 5, FEED
 
-Skutočný feed: zoznam zverejnených videí, vertikálne posúvanie (scroll-snap) ako TikTok, YouTube prehrávač, ktorý prehrá iba úsek start → end v slučke, Play / Replay / 0.5× / 0.25× a tlačidlá FOUL / NO FOUL napojené na `cast_vote`.
+Skutočný feed: zoznam zverejnených videí, vertikálne posúvanie (scroll-snap) ako TikTok, YouTube prehrávač, ktorý prehrá iba úsek start → end v slučke, Play / 0.5× / 0.25× a tlačidlá FOUL / NO FOUL napojené na `cast_vote`.
 
 ## 28. OTÁZKY NA KONTROLU POROZUMENIA
 
@@ -798,7 +798,7 @@ Doteraz bol feed iba náhľad dizajnu. Teraz je to skutočná hlavná obrazovka:
 |---|---|
 | jedno video na celú plochu, potiahnutie hore = ďalšie; **posúva sa iba video**, tlačidlá stoja dole | CSS scroll-snap |
 | prehrá sa iba úsek start → end, stále dokola | YouTube IFrame Player API + kontrola času |
-| Play / Pause, Replay, 0.5×, 0.25×, zvuk | tlačidlá pod videom, ikona reproduktora vo videu |
+| Play / Pause, 0.5×, 0.25×, zvuk | tlačidlá pod videom, ikona reproduktora vo videu |
 | FOUL / NO FOUL | `cast_vote` z Časti 2 |
 | po hlasovaní okienko so štatistikou | `ResultPopup` v rovnakom štýle ako ostatné okienka |
 | neprihlásený → výzva na prihlásenie | `LoginPrompt` |
@@ -823,7 +823,7 @@ src/
 ├── lib/youtube.js              načítanie YouTube API, ID z URL, náhľad
 ├── components/
 │   ├── ClipPlayer.jsx          prehrávač úseku (iba plocha videa)
-│   ├── PlayerControls.jsx      pevný riadok PLAY / REPLAY / 0.5× / 0.25×
+│   ├── PlayerControls.jsx      pevný riadok PLAY / 0.5× / 0.25×
 │   ├── VoteButtons.jsx         FOUL / NO FOUL, po hlasovaní „Your call“
 │   ├── ResultPopup.jsx         okienko so štatistikou
 │   ├── LoginPrompt.jsx         „Sign in to vote“
@@ -841,7 +841,7 @@ src/
 │   VIDEO 1 / 2 / 3…   │  ← posúva sa (scroll-snap)
 │ ▼                    │
 ├──────────────────────┤
-│ PLAY REPLAY 0.5 0.25 │  pevné, patrí videu na obrazovke
+│ PLAY  0.5×  0.25×    │  pevné, patrí videu na obrazovke
 │ [ FOUL ] [ NO FOUL ] │  pevné, patrí videu na obrazovke
 └──────────────────────┘
 ```
@@ -899,7 +899,6 @@ loopTimer = setInterval(() => {
 | Tlačidlo | Čo robí |
 |---|---|
 | ťuknutie do videa / PLAY–PAUSE | spustí / zastaví |
-| REPLAY | skočí na START a prehrá |
 | 0.5× / 0.25× | spomalenie; druhé ťuknutie = normálna rýchlosť; ak video spomalenie nedovolí, tlačidlo je sivé |
 | 🔇 / 🔊 vpravo dole vo videu | zapne / vypne zvuk |
 
@@ -988,7 +987,7 @@ V databáze sú teraz **2 testovacie videá** (*TEST clip 1*, *TEST clip 2*, uk�
 
 1. `npm run dev` a otvor aplikáciu (najlepšie aj na mobile, pozri nižšie).
 2. Video sa spustí samé bez zvuku, ikonou 🔇 vpravo dole zapneš zvuk.
-3. Vyskúšaj PAUSE, REPLAY, 0.5×, 0.25×. Video sa po 8 sekundách vráti na začiatok úseku.
+3. Vyskúšaj PAUSE, 0.5×, 0.25×. Video sa po 8 sekundách vráti na začiatok úseku.
 4. Ťukni na FOUL bez prihlásenia → výzva na prihlásenie.
 5. Prihlás sa, zahlasuj → okienko so štatistikou → NEXT VIDEO.
 6. Potiahni prstom / kolieskom hore a dole medzi videami.
@@ -1138,6 +1137,8 @@ endScrub(t) { player.seekTo(t, true); }
 
 > **Dobré vedieť:** po skoku na vzdialený čas YouTube chvíľu načítava a hlási ešte starý čas. Biela čiara by preto na moment odskočila späť. Editor preto ukazuje cieľový čas, kým YouTube nedobehne (najviac 3 sekundy).
 
+> **Zmena počas kroku:** vo feede zmizlo tlačidlo **REPLAY**. Klip sa prehráva sám dookola, kým nescrollneš, takže nebolo potrebné. Ovládanie má teraz 3 tlačidlá: PLAY / PAUSE, 0.5×, 0.25×.
+
 ### 40.2 Rámček na výšku vo feede
 
 Hokejové zápisy sú na šírku (16:9), telefón je na výšku.
@@ -1172,6 +1173,12 @@ Každý klip ukazuje náhľad, názov, stav (PUBLISHED / DRAFT), úsek, poznámk
 
 **Delete** sa najprv opýta v okienku *Delete clip?*. Zmazaním klipu sa zmažú aj všetky jeho hlasy (`on delete cascade`).
 
+### 40.4 Odhlásenie admina
+
+Ikona **A** vedie rovno do adminu, takže admin by sa inak k profilu a odhláseniu nedostal. Pod zoznamom klipov sú preto tlačidlá **Profile** a **Sign out**. Po odhlásení sa aplikácia vráti na feed.
+
+> **Chyba, na ktorú sme narazili:** keby sa po *Sign out* ostalo na `/admin`, stránka by neprihláseného hneď poslala na prihlásenie. Preto najprv `navigate('/')` a potom `signOut()`.
+
 ## 41. BEZPEČNOSŤ: SKRYTÉ TLAČIDLO NESTAČÍ
 
 | Ochrana | Kde |
@@ -1202,6 +1209,8 @@ Chrome (Playwright), obrazovka 390 × 844, tvoja databáza. Testovací klip bol 
 | Save bez názvu → *Give the clip a title.*; PUBLISHED ↔ DRAFT jedným ťuknutím | ✔ |
 | úchyty úplne na krajoch → štítky vnútri osi, žiadne bočné scrollovanie | ✔ |
 | bez scrollovania: 390 × 844 (bežný telefón), 375 × 667 (iPhone SE), 750 × 642 (počítač) | ✔ |
+| feed: ovládanie PLAY / 0.5× / 0.25× (bez REPLAY); klip 30–36 s sa 15 s sám opakoval: 30.8 → 35.9 → 30.8 → … | ✔ |
+| admin: Sign out → feed, ikona panáčika (neprihlásený) | ✔ |
 | chyby v konzole | žiadne |
 
 ## 43. AKO SI TO OVERÍŠ
