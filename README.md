@@ -7,6 +7,7 @@ Webová aplikácia na posudzovanie zákrokov v ľadovom hokeji · **EVERY CALL M
 - Časť 3: prihlásenie, registrácia a profil (krok 4)
 - Časť 4: feed, YouTube klip, hlasovanie a štatistika (krok 5 a 6)
 - Časť 5: admin, pridávanie a úprava klipov, rámček na výšku (krok 7)
+- Časť 6: nasadenie na Netlify (krok 8)
 
 ---
 
@@ -1262,4 +1263,124 @@ Návod na spustenie a zverejnenie: GitHub (už prepojený) → Netlify (build `n
 
 **6. Prečo pri ťahaní úchytu video nesekalo až po úprave?**
 *Odpoveď:* Každý `seekTo` núti YouTube načítať dáta. Prvá verzia ho volala pri každom pohybe prsta. Teraz sa video počas ťahania zastaví a skáče najviac 5× za sekundu. Po pustení prsta príde jeden presný skok.
+
+---
+
+# Časť 6 · Nasadenie na Netlify
+
+Krok 8: GitHub → Netlify → nastavenie Supabase → bezpečnosť pred zverejnením
+
+## 47. KDE SME A ČO CHCEME DOSIAHNUŤ
+
+Aplikácia zatiaľ beží iba na tvojom počítači (`npm run dev`). Po tomto kroku bude mať verejnú adresu, napríklad `https://coach-challenge.netlify.app`, ktorú otvorí ktokoľvek na telefóne.
+
+```
+GitHub (kód)  ──►  Netlify (postaví a zverejní dist)  ──►  prehliadač
+                                                             │
+                                Supabase (databáza, prihlásenie) ◄┘
+                                YouTube (videá)                ◄┘
+```
+
+**Prečo nič špecifické pre Netlify:** Netlify iba zverejní hotové súbory z priečinka `dist`. Všetka logika je v Supabase. Aplikáciu by si rovnako mohol dať na GitHub Pages, Vercel alebo akýkoľvek hosting.
+
+## 48. POJMY, KTORÉ K TOMU POTREBUJEŠ
+
+| Pojem | Vysvetlenie |
+|---|---|
+| Deploy (nasadenie) | Netlify stiahne kód z GitHubu, spustí `npm run build` a zverejní priečinok `dist`. |
+| Build command | Príkaz, ktorým sa aplikácia postaví: `npm run build`. |
+| Publish directory | Priečinok s hotovou stránkou: `dist`. |
+| Environment variables (premenné prostredia) | Kľúče k Supabase. Netlify ich vloží do aplikácie pri builde, lebo `.env.local` na GitHube nie je. |
+| Site URL (Supabase) | Hlavná adresa aplikácie. Supabase na ňu posiela ľudí z odkazov v e-mailoch. |
+| Automatické nasadenie | Každý `git push` do `main` spustí nový deploy. |
+
+## 49. POSTUP NA NETLIFY
+
+1. Netlify → **Add new project** → **Import an existing project** → **GitHub**.
+2. Povoľ Netlify prístup k repozitáru **Samuel1788/COACH-CHALLENGE** a vyber ho.
+3. Nastavenia buildu (Netlify ich väčšinou vyplní sám, len skontroluj):
+
+| Pole | Hodnota |
+|---|---|
+| Branch to deploy | `main` |
+| Base directory | *(prázdne)* |
+| Build command | `npm run build` |
+| Publish directory | `dist` |
+
+4. **Add environment variables** → pridaj dve premenné (hodnoty skopíruj zo súboru `.env.local` na svojom počítači):
+
+| Key | Value |
+|---|---|
+| `VITE_SUPABASE_URL` | `https://gyeyeokavmsktijnqsxu.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | tvoj **Publishable key** (`sb_publishable_…`) |
+
+5. **Deploy**. Po chvíli (asi 1 minúta) dostaneš adresu `https://<nazov>.netlify.app`. Názov zmeníš v **Project configuration → Change project name**.
+
+> **Častá chyba:** zabudnúť na premenné prostredia. Build prejde, ale aplikácia ukáže okienko *Database not connected*. Riešenie: doplň premenné a v **Deploys** daj **Trigger deploy → Deploy site**. Premenné sa do aplikácie dostanú iba pri novom builde.
+
+> **Dobré vedieť:** Publishable key smie byť verejný, je navrhnutý pre prehliadač. Aplikáciu chránia RLS pravidlá v databáze (Časť 2). **Secret key** (`sb_secret_…`) do Netlify **nikdy** nedávaj.
+
+**Prečo netreba nastavenie pre podstránky (redirects):** aplikácia používa `HashRouter`, adresy vyzerajú ako `/#/admin`. Server vždy dostane iba `/`, takže nikdy nevráti chybu 404.
+
+## 50. NASTAVENIE V SUPABASE PO NASADENÍ
+
+1. **Authentication → URL Configuration**
+   - **Site URL:** tvoja Netlify adresa, napr. `https://coach-challenge.netlify.app`
+   - **Redirect URLs → Add URL:** tá istá adresa, plus `http://localhost:5173` pre vývoj na počítači
+2. **Authentication → Sign In / Providers → Email → Confirm email: vypnuté** (kapitola 24), ak ešte nie je.
+
+**Prečo:** odkazy v e-mailoch od Supabase (potvrdenie účtu, obnova hesla) vedú na *Site URL*. Bez zmeny by viedli na `localhost`, ktorý ostatným ľuďom nefunguje.
+
+> **Častá chyba:** nechať *Confirm email* zapnuté. Bezplatný Supabase pošle iba pár e-mailov za hodinu. Pri viacerých registráciách naraz by noví ľudia nedostali e-mail a nevedeli by sa prihlásiť.
+
+## 51. PRED ZVEREJNENÍM: HESLO ADMINA
+
+Admin má zatiaľ jednoduché testovacie heslo. Kto pozná e-mail admina, mohol by ho uhádnuť a mazať videá.
+
+1. Otvor aplikáciu a prihlás sa ako admin.
+2. **A → Profile → Password** → nové silné heslo (aspoň 12 znakov) → Save.
+3. Odhlás sa a skús sa prihlásiť novým heslom.
+
+Až potom pošli odkaz ďalším ľuďom.
+
+## 52. LIMITY ZADARMO
+
+| Služba | Limit zadarmo | Pre 100 používateľov |
+|---|---|---|
+| Netlify | 300 kreditov mesačne, 1 GB prenosu = 20 kreditov (≈ 15 GB), kredity míňa aj každý deploy | prvá návšteva ≈ 0,7 MB, videá idú z YouTube → stačí s rezervou |
+| Supabase | 50 000 používateľov mesačne, databáza 500 MB, prenos 5 GB | hlasy a zoznam videí majú pár KB → stačí s rezervou |
+
+> **Dobré vedieť:** bezplatný Supabase projekt sa **po týždni bez návštevy uspí**. Dáta ostanú, ale aplikácia nefunguje, kým v Supabase neklikneš **Restore project**. Pri bežnom používaní sa to nestane.
+
+> **Dobré vedieť:** každý `git push` je nový deploy a míňa kredity Netlify. Menšie zmeny preto radšej nahrávaj naraz.
+
+Limity sa menia (Netlify ich naposledy zmenil v apríli 2026). Aktuálne sú na netlify.com/pricing a supabase.com/pricing.
+
+## 53. ČO MÁŠ SPRAVIŤ TY
+
+| Úloha | Kapitola |
+|---|---|
+| Netlify: import z GitHubu, `npm run build`, `dist`, 2 premenné, Deploy | 49 |
+| Supabase: Site URL a Redirect URLs | 50 |
+| Supabase: vypnúť Confirm email | 50, 24 |
+| Zmeniť heslo admina | 51 |
+| Zmazať *TEST clip 1 / 2* a pridať skutočné klipy | 44 |
+| Vyskúšať registráciu nového účtu na telefóne | — |
+
+## 54. OTÁZKY NA KONTROLU POROZUMENIA
+
+**1. Prečo musia byť kľúče k Supabase v nastaveniach Netlify, keď ich mám v `.env.local`?**
+*Odpoveď:* `.env.local` je v `.gitignore`, na GitHub sa nedostane. Netlify stavia aplikáciu z GitHubu, takže kľúče mu treba dať zvlášť.
+
+**2. Prečo sa zmena premennej prostredia neprejaví hneď?**
+*Odpoveď:* Vite vloží hodnoty `VITE_…` do kódu počas `npm run build`. Hotová stránka ich už nečíta, preto treba nový deploy.
+
+**3. Prečo netreba na Netlify nastavovať presmerovanie podstránok?**
+*Odpoveď:* Vďaka `HashRouter` je časť za `#` iba v prehliadači. Server vždy dostane požiadavku na `index.html`.
+
+**4. Čo sa stane, keď aplikáciu týždeň nikto neotvorí?**
+*Odpoveď:* Bezplatný Supabase projekt sa uspí. Dáta ostanú, ale prihlásenie a hlasovanie nefungujú, kým projekt v Supabase neobnovíš.
+
+**5. Prečo meniť heslo admina pred zverejnením?**
+*Odpoveď:* Admin môže pridávať a mazať videá. Jednoduché heslo sa dá uhádnuť, a keby ho niekto uhádol, RLS by ho pustilo, lebo by bol naozaj prihlásený ako admin.
 
