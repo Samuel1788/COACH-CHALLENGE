@@ -6,6 +6,7 @@ Webová aplikácia na posudzovanie zákrokov v ľadovom hokeji · **EVERY CALL M
 - Časť 2: databáza v Supabase, `supabase/schema.sql` (krok 3)
 - Časť 3: prihlásenie, registrácia a profil (krok 4)
 - Časť 4: feed, YouTube klip, hlasovanie a štatistika (krok 5 a 6)
+- Časť 5: admin, pridávanie a úprava klipov, rámček na výšku (krok 7)
 
 ---
 
@@ -1027,3 +1028,196 @@ Pridanie videa: vložíš YouTube odkaz, video sa prehrá priamo v admine, posuv
 
 **7. Prečo sa ďalšie video po posune spustí hneď?**
 *Odpoveď:* Predchádzajúce a ďalšie video majú prehrávač vytvorený vopred (`preload`), stlmený a zastavený na START. Po posune sa nič nenačítava, zavolá sa iba `playVideo()`.
+
+---
+
+# Časť 5 · Admin: pridávanie a úprava klipov
+
+Krok 7: zoznam klipov s hlasmi, editor klipu (YouTube odkaz, START / END, náhľad), voliteľný rámček na výšku, Published / Draft
+
+## 37. KDE SME A ČO CHCEME DOSIAHNUŤ
+
+Doteraz sa videá dali pridať iba priamo v databáze. Teraz ich admin pridáva v aplikácii, aj na telefóne jednou rukou:
+
+1. Ťukne na červenú ikonu **A** v hornom bare → **Clips** (zoznam).
+2. **+ New clip** → vloží YouTube odkaz → video sa prehrá priamo v editore.
+3. Na časovej osi a tlačidlami vyberie **START** a **END** a skontroluje ich cez **Preview clip**.
+4. Ak chce, zapne **Portrait frame** a vyberie, ktorá časť videa bude na telefóne vidieť.
+5. Napíše názov, zvolí **Published / Draft** → **Save clip**.
+
+> **Zmena počas kroku:** rámček na výšku sme pôvodne zvažovali ako povinnú súčasť. Dohodli sme sa, že bude **voliteľný pre každé video**: admin si vyberie *Whole video* alebo *Portrait frame*.
+
+## 38. POJMY, KTORÉ K TOMU POTREBUJEŠ
+
+| Pojem | Vysvetlenie |
+|---|---|
+| Admin | Používateľ s `is_admin = true` v tabuľke `profiles`. V aplikácii sa ním stať nedá, nastavuje sa v databáze. |
+| Draft / Published | Draft vidí iba admin, Published vidia všetci vo feede. **Hide** v zozname = prepnúť na Draft. |
+| START / END | Začiatok a koniec úseku v sekundách s presnosťou na desatinu. Vo feede sa hrá iba tento úsek v slučke. |
+| Preview clip | V editore sa prehráva iba vybraný úsek dookola, presne ako ho uvidia fanúšikovia. |
+| Portrait frame (rámček na výšku) | Video vyplní celú výšku telefónu (je teda širšie ako obrazovka) a admin vyberie, ktorá časť zostane vidieť. |
+| `crop_x` | Nový stĺpec v `videos`. Prázdny (`null`) = celé video. 0 = ľavý okraj, 0,5 = stred, 1 = pravý okraj. |
+| Sticky (lepiaci prvok) | Prvok, ktorý pri scrollovaní zostane prilepený hore. V editore tak video a časová os zostávajú vidieť. |
+
+## 39. ZMENA V DATABÁZE: STĹPEC `crop_x`
+
+```sql
+alter table public.videos add column if not exists crop_x numeric(4, 3);
+alter table public.videos add constraint videos_crop_x_range
+  check (crop_x is null or (crop_x >= 0 and crop_x <= 1));
+```
+
+**Prečo `null` a nie ďalší stĺpec „rámček áno / nie“:** jedna hodnota povie oboje. Keď `crop_x` chýba, rámček nie je. Keď je vyplnený, hovorí, kde rámček je. Nemôže sa stať, že rámček je „vypnutý“, ale pozícia je vyplnená.
+
+`schema.sql` som doplnil a spustil na tvojej databáze. Príkaz `add column if not exists` sa dá spustiť znova bez chyby, rovnako ako celý skript.
+
+> **Dobré vedieť:** pre `crop_x` netreba nové RLS pravidlá ani GRANT. Pravidlá platia pre celý riadok tabuľky `videos`: čítať zverejnené videá smie každý, meniť iba admin.
+
+## 40. NOVÉ SÚBORY
+
+| Súbor | Čo robí |
+|---|---|
+| `src/pages/Admin.jsx` | stránka `/admin`: neprihláseného pošle na prihlásenie, nie-admin uvidí *Admins only*, admin zoznam alebo editor |
+| `src/components/admin/AdminList.jsx` | zoznam všetkých klipov s počtom hlasov, Edit / Hide / Publish / Delete |
+| `src/components/admin/ClipEditor.jsx` | editor jedného klipu: odkaz, START / END, náhľad, rámček, názov, stav, uloženie |
+| `src/components/admin/Timeline.jsx` | dotyková časová os celého videa: červený úsek = klip, biela čiara = aktuálny čas |
+| `src/components/admin/FramePicker.jsx` | *Whole video / Portrait frame*, posuvník pozície a Left / Center / Right |
+| `src/lib/useEditorPlayer.js` | YouTube prehrávač pre editor: celé video, aktuálny čas, dĺžka, náhľad úseku v slučke |
+| `src/lib/time.js` | `72.4` → `1:12.4` a zaokrúhlenie na desatiny |
+
+`src/pages/Placeholder.jsx` som zmazal, už ho nič nepoužíva.
+
+### 40.1 Editor klipu
+
+```
+[← CLIPS]                      NEW CLIP
+YouTube link [https://youtu.be/…        ]
+┌──────────── video 16:9 ─────────────┐  ← prilepené hore
+│        ┌──────┐                     │    (svetlý rámček = čo uvidí telefón)
+└────────┴──────┴─────────────────────┘
+0:05.3                            22:24.0
+[════════██████═══════════════════════]  ← ťuknutím / ťahaním skočíš v čase
+[PLAY] [0.5×] [SOUND] [PREVIEW CLIP]
+┌─ START 0:03.0 ─┬─ END 0:09.9 ─┐         ← vyber, ktorý koniec posúvaš
+[──────────●──────────────────────]
+[-1S] [-0.1S] [SET = NOW] [+0.1S] [+1S]
+Clip length: 6.9 s
+[WHOLE VIDEO | PORTRAIT FRAME]  [Left] [Center] [Right]
+Title [ … ]   [PUBLISHED | DRAFT]   [SAVE CLIP]
+```
+
+**Prečo jedna sada tlačidiel pre START aj END:** na telefóne je málo miesta. Hore si vyberieš, ktorý koniec posúvaš (zvýrazní sa červenou), a tlačidlá ±1 s, ±0,1 s a *Set = now* menia iba ten. Pri výbere sa video presunie na daný čas, takže hneď vidíš, kde úsek začína alebo končí.
+
+```js
+// START je vždy aspoň o 0,5 s skôr ako END a oba sú vnútri videa
+if (which === 'start') setStart(round1(Math.min(Math.max(0, value), clipEnd - MIN_CLIP)));
+else                   setEnd(round1(Math.max(Math.min(duration, value), start + MIN_CLIP)));
+```
+
+**Preview clip** používa rovnaký trik ako feed: každých 100 ms sa pozrie na čas a po END skočí na START.
+
+> **Častá chyba:** dať video v editore do bežného toku stránky. Kým admin zíde dole k tlačidlám START / END, video mu zmizne z obrazovky a nevidí, čo nastavuje. Preto sú video, čas a časová os v jednom bloku s `position: sticky`.
+
+> **Chyba, na ktorú sme narazili:** blok s `top: 0` sa prilepil 20 px pod horný okraj a cez medzeru presvital obsah. `top` sa počíta od vnútorného okraja (padding) obrazovky, preto má blok `top: -20px` a vlastnú výplň.
+
+### 40.2 Rámček na výšku vo feede
+
+Hokejové zápisy sú na šírku (16:9), telefón je na výšku.
+
+| | Whole video (`crop_x = null`) | Portrait frame (`crop_x` 0 – 1) |
+|---|---|---|
+| čo vidieť | celé video, hore a dole čierne pásy | výrez na celú výšku obrazovky |
+| veľkosť videa | šírka obrazovky | výška obrazovky, približne 3× širšie ako obrazovka |
+| kedy sa hodí | dôležité je celé ihrisko | súboj na jednom mieste (napr. pri mantineli) |
+
+```css
+/* 16:9 box vysoký ako karta, posunutý do strany podľa --crop-x */
+.is-cropped .video-frame {
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  left: calc(var(--crop-x) * 100%);
+  transform: translateX(calc(var(--crop-x) * -100%));
+}
+```
+
+**Prečo `left` aj `transform`:** `left: 100%` by posunul ľavý okraj videa na pravý okraj obrazovky. `translateX(-100%)` ho vráti späť o celú šírku videa, takže pravý okraj videa sedí s pravým okrajom obrazovky. Pri 0,5 sa obe posunutia stretnú v strede.
+
+Náhľad (obrázok z YouTube) má formát 4:3 s čiernymi pásmi. V rámčeku má `object-fit: cover`, takže pásy sa odrežú.
+
+> **Dobré vedieť:** svetlý rámček v editore je približný. Počíta s bežným telefónom (karta s videom má asi 0,6 : 1). Na vyššom telefóne bude vidieť o kúsok menej po stranách, na nižšom o kúsok viac.
+
+### 40.3 Zoznam klipov
+
+Každý klip ukazuje náhľad, názov, stav (PUBLISHED / DRAFT), úsek, poznámku *frame* a hlasy, napríklad *12 votes · Foul 58% · No foul 42%*. Počty dodá funkcia `admin_video_stats` z Časti 2, ktorá funguje iba pre admina.
+
+**Delete** sa najprv opýta v okienku *Delete clip?*. Zmazaním klipu sa zmažú aj všetky jeho hlasy (`on delete cascade`).
+
+## 41. BEZPEČNOSŤ: SKRYTÉ TLAČIDLO NESTAČÍ
+
+| Ochrana | Kde |
+|---|---|
+| neprihlásený na `/admin` → prihlásenie, potom späť na `/admin` | aplikácia (pohodlie) |
+| prihlásený nie-admin → *Admins only* | aplikácia (pohodlie) |
+| zápis do `videos` iba pre admina | **databáza, RLS** (skutočná ochrana) |
+| drafty a hlasy ostatných vidí iba admin | **databáza, RLS a `admin_video_stats`** |
+
+Aj keby si niekto stránku admina „odomkol“ v prehliadači, databáza mu zápis nedovolí. Overili to testy RLS v Časti 2 (kapitola 16.1).
+
+## 42. OTESTOVANÉ V SKUTOČNOM PREHLIADAČI
+
+Chrome (Playwright), obrazovka 390 × 844, tvoja databáza. Testovací klip bol na konci zmazaný. V databáze sú opäť 2 testovacie videá a 0 hlasov.
+
+| Krok | Výsledok |
+|---|---|
+| neprihlásený `/admin` → prihlásenie → po prihlásení späť na `/admin` | ✔ |
+| zoznam: 2 klipy, PUBLISHED, úsek, *No votes yet* | ✔ |
+| vloženie odkazu `youtube.com/watch?v=…&t=5s` → video sa načíta, dĺžka 22:24, návrh START 0:00 / END 0:10 | ✔ |
+| +1 s × 3 na START, −0,1 s na END → 0:03.0 / 0:09.9, dĺžka 6,9 s | ✔ |
+| Preview clip → prehráva sa vnútri úseku (0:05.3) | ✔ |
+| Portrait frame → Right → svetlý rámček pri pravom okraji videa | ✔ |
+| Save clip → klip je v zozname prvý, s poznámkou *frame* | ✔ |
+| feed: klip vyplní celú výšku (video 1156 × 650 px), zobrazený pravý okraj | ✔ |
+| Hide → DRAFT; Edit → načíta 0:03.0 / 0:09.9 a zapnutý rámček | ✔ |
+| Delete → okienko → klip zmizol | ✔ |
+| po zídení dole v editore ostáva video hore | ✔ |
+| chyby v konzole | žiadne |
+
+## 43. AKO SI TO OVERÍŠ
+
+1. `npm run dev` → prihlás sa ako admin → ťukni na **A**.
+2. **+ New clip** → vlož odkaz na hokejové video z YouTube.
+3. Nastav START / END, ťukni **Preview clip**.
+4. Skús **Portrait frame** a posuň rámček.
+5. **Save clip** → choď na feed (logo vľavo hore) → nový klip je prvý.
+
+> **Častá chyba:** niektoré YouTube videá majú vložené prehrávanie zakázané (napríklad zápasy NHL od niektorých vysielateľov). Také video sa v editore ani vo feede neprehrá. Pred uložením si vždy over, že v editore hrá.
+
+## 44. ČO MÁŠ SPRAVIŤ TY
+
+| Úloha | Poznámka |
+|---|---|
+| Pridať niekoľko skutočných hokejových klipov | testovacie *TEST clip 1 / 2* potom zmaž cez **Delete** |
+| Vyskúšať rámček na výšku na telefóne | povedz, či sedí, čo vidíš |
+| Vypnúť **Confirm email** (kapitola 24), ak ešte nie je | inak sa noví používatelia neprihlásia |
+
+## 45. ČO PRÍDE ĎALEJ: KROK 8, NASADENIE
+
+Návod na spustenie a zverejnenie: GitHub (už prepojený) → Netlify (build `npm run build`, priečinok `dist`, premenné prostredia) → nastavenie adries v Supabase Auth. **Predtým zmeníme heslo admina.**
+
+## 46. OTÁZKY NA KONTROLU POROZUMENIA
+
+**1. Prečo admin vidí aj drafty, ale bežný používateľ nie, keď obaja volajú rovnaký dotaz `from('videos').select('*')`?**
+*Odpoveď:* Filter robí databáza cez RLS. Pravidlo dovolí čítať riadky so stavom `published` každému a všetky riadky iba adminovi (`is_admin()`). Aplikácia nič neskrýva.
+
+**2. Čo znamená `crop_x = null` a čo `crop_x = 0.5`?**
+*Odpoveď:* `null` = rámček nie je, vidieť celé video. `0.5` = video vyplní výšku telefónu a vidieť jeho stred.
+
+**3. Prečo je video v editore „prilepené“ hore?**
+*Odpoveď:* Aby admin pri posúvaní START / END stále videl obraz a časovú os (`position: sticky`).
+
+**4. Prečo sa po zmazaní klipu zmažú aj jeho hlasy?**
+*Odpoveď:* Stĺpec `votes.video_id` má `on delete cascade`. Hlasy k neexistujúcemu videu by nemali zmysel.
+
+**5. Stačí skryť tlačidlo A pred bežným používateľom?**
+*Odpoveď:* Nie. Je to iba pohodlie. Skutočnú ochranu robia RLS pravidlá v databáze, ktoré zápis do `videos` dovolia iba adminovi.
+

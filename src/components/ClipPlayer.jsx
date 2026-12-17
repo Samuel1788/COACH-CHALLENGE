@@ -10,7 +10,9 @@ import { loadYouTubeAPI, thumbnailUrl } from '../lib/youtube.js';
 // `preload` = this slide is next to the active one -> create the player now,
 //             muted and paused at START, so it starts instantly after a swipe.
 // Slides further away show only a thumbnail (max. 3 players exist at a time).
-export default function ClipPlayer({ youtubeId, start, end, active, preload, onController }) {
+// `cropX`   = optional portrait frame chosen by the admin: null = whole video,
+//             0..1 = fill the screen height, frame at left (0) .. right (1).
+export default function ClipPlayer({ youtubeId, start, end, cropX = null, active, preload, onController }) {
   const hostRef = useRef(null);
   const playerRef = useRef(null);
   const activeRef = useRef(active);
@@ -25,6 +27,7 @@ export default function ClipPlayer({ youtubeId, start, end, active, preload, onC
   const [muted, setMuted] = useState(true);
 
   const mounted = active || preload;
+  const cropped = cropX !== null && cropX !== undefined;
 
   // Create the YouTube player while the slide is active or next to it.
   useEffect(() => {
@@ -160,10 +163,17 @@ export default function ClipPlayer({ youtubeId, start, end, active, preload, onC
   }, [active, ready, playing, rate, rates, onController]);
 
   return (
-    <div className="card-video">
-      {/* Thumbnail covers YouTube's own "play" screen until the clip really runs. */}
-      {!started && <img className="video-thumb" src={thumbnailUrl(youtubeId)} alt="" loading="lazy" />}
-      <div ref={hostRef} className="yt-host" />
+    <div
+      className={cropped ? 'card-video is-cropped' : 'card-video'}
+      style={cropped ? { '--crop-x': cropX } : undefined}
+    >
+      {/* Everything that shows the picture sits in this frame: the whole card,
+          or (portrait frame) a 16:9 box as tall as the card, shifted sideways. */}
+      <div className="video-frame">
+        {/* Thumbnail covers YouTube's own "play" screen until the clip really runs. */}
+        {!started && <img className="video-thumb" src={thumbnailUrl(youtubeId)} alt="" loading="lazy" />}
+        <div ref={hostRef} className="yt-host" />
+      </div>
       {/* Transparent layer: tap = play/pause; swipes still scroll the feed. */}
       <button type="button" className="video-tap" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'} />
       {/* ▶ at once after a pause tap. Otherwise (switching videos, autoplay

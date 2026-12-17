@@ -356,6 +356,26 @@ code {
   object-fit: contain;
 }
 
+.video-frame {
+  position: absolute;
+  inset: 0;
+}
+
+/* Portrait frame: a 16:9 box as tall as the card (wider than the screen),
+   shifted so that --crop-x 0 shows its left edge, 1 its right edge. */
+.is-cropped .video-frame {
+  right: auto;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  left: calc(var(--crop-x) * 100%);
+  transform: translateX(calc(var(--crop-x) * -100%));
+}
+
+/* hqdefault thumbnails are 4:3 with black bars: "cover" in a 16:9 box cuts them off */
+.is-cropped .video-thumb {
+  object-fit: cover;
+}
+
 /* The iframe never gets touches: swipes scroll the feed, taps hit .video-tap */
 .yt-host iframe {
   pointer-events: none;
@@ -804,3 +824,258 @@ code {
 .btn-row .btn {
   padding: 0 10px;
 }
+
+
+/* =====================================================================
+   Admin (step 7)
+   ===================================================================== */
+
+.h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 28px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.btn-small {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-editor {
+  gap: 12px;
+}
+
+/* ---------- Clip list ---------- */
+
+.clip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.clip-item {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px 10px;
+  padding: 10px;
+  background: var(--navy-900);
+  border: 2px solid var(--navy-700);
+}
+
+.clip-thumb {
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #000;
+}
+
+.clip-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.clip-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clip-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--silver);
+}
+
+.tag {
+  padding: 1px 6px;
+  border: 1px solid var(--navy-700);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--silver);
+}
+
+.tag-blue {
+  background: var(--blue);
+  border-color: var(--blue-hi);
+  color: var(--white);
+}
+
+.clip-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ctrl-danger {
+  border-color: var(--red);
+  color: var(--red-hi);
+}
+
+/* ---------- Clip editor ---------- */
+
+.editor-sticky {
+  position: sticky;
+  top: -20px; /* sticks over the screen's 20px top padding too */
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -8px -16px 0;
+  padding: 8px 16px 10px;
+  background: var(--navy-950);
+  border-bottom: 2px solid var(--navy-700);
+}
+
+.editor-video {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  overflow: hidden;
+  margin: 0 -16px; /* full screen width */
+}
+
+/* Portrait frame preview: bright box = what a phone shows, the rest dimmed */
+.crop-frame {
+  --frame-w: 33.75%; /* phone feed ~0.6 wide : 1 high, inside a 16:9 video */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--frame-w);
+  left: calc(var(--crop-x) * (100% - var(--frame-w)));
+  border: 2px solid var(--white);
+  box-shadow: 0 0 0 999px rgba(5, 11, 31, 0.65);
+  pointer-events: none;
+}
+
+.editor-time {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.timeline {
+  position: relative;
+  flex: none;
+  height: 40px;
+  background: var(--navy-800);
+  border: 2px solid var(--navy-700);
+  touch-action: none; /* dragging moves the time, not the page */
+  cursor: pointer;
+}
+
+.timeline-clip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--red);
+  opacity: 0.8;
+}
+
+.timeline-head {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1px;
+  background: var(--white);
+}
+
+.editor-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.6fr;
+  gap: 6px;
+}
+
+.edge-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 2px solid var(--navy-700);
+}
+
+.edge-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+  background: var(--navy-900);
+  border: 0;
+  color: var(--silver);
+  cursor: pointer;
+}
+
+.edge-tab.is-active {
+  background: var(--red);
+  color: var(--white);
+}
+
+.edge-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.edge-value {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 26px;
+}
+
+.nudges {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr;
+  gap: 6px;
+}
+
+.ctrl-set {
+  background: var(--blue);
+  border-color: var(--blue-hi);
+}
+
+.range {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--red);
+}
+
+.frame-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.frame-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+

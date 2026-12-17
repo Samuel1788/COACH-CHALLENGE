@@ -81,6 +81,16 @@ create table if not exists public.videos (
 create index if not exists videos_status_created_idx
   on public.videos (status, created_at desc);
 
+-- Portrait frame (optional, chosen by the admin per video):
+--   null      = show the whole video (fits the width)
+--   0 .. 1    = fill the phone screen height, horizontal position of the
+--               frame: 0 = left edge, 0.5 = centre, 1 = right edge
+-- Added in step 7; "add column if not exists" keeps the script re-runnable.
+alter table public.videos add column if not exists crop_x numeric(4, 3);
+alter table public.videos drop constraint if exists videos_crop_x_range;
+alter table public.videos add constraint videos_crop_x_range
+  check (crop_x is null or (crop_x >= 0 and crop_x <= 1));
+
 
 -- ---------------------------------------------------------------------
 -- 4. (removed) video_answers – the app has no "correct answer".

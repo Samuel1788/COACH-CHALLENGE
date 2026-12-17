@@ -32,7 +32,7 @@ export default function Feed() {
     }
     supabase
       .from('videos')
-      .select('id, youtube_id, start_seconds, end_seconds')
+      .select('id, youtube_id, start_seconds, end_seconds, crop_x')
       .eq('status', 'published')
       .order('created_at', { ascending: false })
       .then(({ data, error: err }) => {
@@ -126,6 +126,7 @@ export default function Feed() {
                 youtubeId={video.youtube_id}
                 start={Number(video.start_seconds)}
                 end={Number(video.end_seconds)}
+                cropX={video.crop_x === null ? null : Number(video.crop_x)}
                 active={index === active}
                 preload={Math.abs(index - active) === 1}
                 onController={setController}
