@@ -1004,7 +1004,7 @@ V databáze sú teraz **2 testovacie videá** (*TEST clip 1*, *TEST clip 2*, uk�
 
 ## 35. ČO PRÍDE ĎALEJ: KROK 7, ADMIN
 
-Pridanie videa: vložíš YouTube odkaz, video sa prehrá priamo v admine, posuvníkmi START a END vyberieš úsek (aj tlačidlá ±1 s / ±0,1 s, *Set start = current time*, Preview Clip), stav Published / Draft a uložíš. Zoznam videí s počtom hlasov, úpravou, skrytím a zmazaním.
+Pridanie videa: vložíš YouTube odkaz, video sa prehrá priamo v admine, úchytmi START a END vyberieš úsek (aj tlačidlá ±1 s / ±0,1 s), stav Published / Draft a uložíš. Zoznam videí s počtom hlasov, úpravou, skrytím a zmazaním.
 
 ## 36. OTÁZKY NA KONTROLU POROZUMENIA
 
@@ -1041,9 +1041,17 @@ Doteraz sa videá dali pridať iba priamo v databáze. Teraz ich admin pridáva 
 
 1. Ťukne na červenú ikonu **A** v hornom bare → **Clips** (zoznam).
 2. **+ New clip** → vloží YouTube odkaz → video sa prehrá priamo v editore.
-3. Na časovej osi a tlačidlami vyberie **START** a **END** a skontroluje ich cez **Preview clip**.
-4. Ak chce, zapne **Portrait frame** a vyberie, ktorá časť videa bude na telefóne vidieť.
+3. Na jednej osi (celé video) potiahne červené úchyty **START** (na začiatku) a **END** (na konci) a doladí ich tlačidlami po sekundách.
+4. Ak chce, zapne **Portrait frame** a rámček potiahne priamo po videu.
 5. Napíše názov, zvolí **Published / Draft** → **Save clip**.
+
+> **Zmena počas kroku (po tvojom teste):**
+> - **Preview clip** zrušený, nebol potrebný.
+> - **Jedna os cez celé video**: START je na začiatku, END na konci, ťahajú sa priamo na osi. Pod osou sú dva riadky tlačidiel −1 s / −0,1 s / +0,1 s / +1 s pre START a END. Nič viac (zrušené okno okolo klipu, *Start = now*, *Fine tune*).
+> - Editor sa **zmestí na jednu obrazovku** bez scrollovania (menšie tlačidlá, názov a stav v jednom riadku, na nízkych obrazovkách menšie video).
+> - Ťahanie už **neseká video**: počas ťahania sa video zastaví a skáče najviac 5× za sekundu.
+> - Rámček sa ťahá **priamo po videu**, posuvník aj tlačidlá Left / Center / Right zmizli.
+> - V zozname klipov pribudlo tlačidlo **← Feed** na návrat.
 
 > **Zmena počas kroku:** rámček na výšku sme pôvodne zvažovali ako povinnú súčasť. Dohodli sme sa, že bude **voliteľný pre každé video**: admin si vyberie *Whole video* alebo *Portrait frame*.
 
@@ -1054,10 +1062,10 @@ Doteraz sa videá dali pridať iba priamo v databáze. Teraz ich admin pridáva 
 | Admin | Používateľ s `is_admin = true` v tabuľke `profiles`. V aplikácii sa ním stať nedá, nastavuje sa v databáze. |
 | Draft / Published | Draft vidí iba admin, Published vidia všetci vo feede. **Hide** v zozname = prepnúť na Draft. |
 | START / END | Začiatok a koniec úseku v sekundách s presnosťou na desatinu. Vo feede sa hrá iba tento úsek v slučke. |
-| Preview clip | V editore sa prehráva iba vybraný úsek dookola, presne ako ho uvidia fanúšikovia. |
+| Úchyt (handle) | Červená čiara so štítkom START (dole) alebo END (hore) na časovej osi. Ťahá sa prstom. |
+| Throttling (obmedzenie) | Pri ťahaní sa video posúva najviac 5× za sekundu, nie pri každom pohybe prsta. |
 | Portrait frame (rámček na výšku) | Video vyplní celú výšku telefónu (je teda širšie ako obrazovka) a admin vyberie, ktorá časť zostane vidieť. |
 | `crop_x` | Nový stĺpec v `videos`. Prázdny (`null`) = celé video. 0 = ľavý okraj, 0,5 = stred, 1 = pravý okraj. |
-| Sticky (lepiaci prvok) | Prvok, ktorý pri scrollovaní zostane prilepený hore. V editore tak video a časová os zostávajú vidieť. |
 
 ## 39. ZMENA V DATABÁZE: STĹPEC `crop_x`
 
@@ -1080,9 +1088,9 @@ alter table public.videos add constraint videos_crop_x_range
 | `src/pages/Admin.jsx` | stránka `/admin`: neprihláseného pošle na prihlásenie, nie-admin uvidí *Admins only*, admin zoznam alebo editor |
 | `src/components/admin/AdminList.jsx` | zoznam všetkých klipov s počtom hlasov, Edit / Hide / Publish / Delete |
 | `src/components/admin/ClipEditor.jsx` | editor jedného klipu: odkaz, START / END, náhľad, rámček, názov, stav, uloženie |
-| `src/components/admin/Timeline.jsx` | dotyková časová os celého videa: červený úsek = klip, biela čiara = aktuálny čas |
-| `src/components/admin/FramePicker.jsx` | *Whole video / Portrait frame*, posuvník pozície a Left / Center / Right |
-| `src/lib/useEditorPlayer.js` | YouTube prehrávač pre editor: celé video, aktuálny čas, dĺžka, náhľad úseku v slučke |
+| `src/components/admin/Timeline.jsx` | jedna os = celé video, červené úchyty START / END, biela čiara = aktuálny čas |
+| `src/components/admin/FramePicker.jsx` | prepínač *Whole video / Portrait frame* (rámček sa ťahá po videu) |
+| `src/lib/useEditorPlayer.js` | YouTube prehrávač pre editor: celé video, aktuálny čas, dĺžka, plynulé ťahanie (`scrub`) |
 | `src/lib/time.js` | `72.4` → `1:12.4` a zaokrúhlenie na desatiny |
 
 `src/pages/Placeholder.jsx` som zmazal, už ho nič nepoužíva.
@@ -1090,39 +1098,51 @@ alter table public.videos add constraint videos_crop_x_range
 ### 40.1 Editor klipu
 
 ```
-[← CLIPS]                      NEW CLIP
-YouTube link [https://youtu.be/…        ]
-┌──────────── video 16:9 ─────────────┐  ← prilepené hore
-│        ┌──────┐                     │    (svetlý rámček = čo uvidí telefón)
-└────────┴──────┴─────────────────────┘
-0:05.3                            22:24.0
-[════════██████═══════════════════════]  ← ťuknutím / ťahaním skočíš v čase
-[PLAY] [0.5×] [SOUND] [PREVIEW CLIP]
-┌─ START 0:03.0 ─┬─ END 0:09.9 ─┐         ← vyber, ktorý koniec posúvaš
-[──────────●──────────────────────]
-[-1S] [-0.1S] [SET = NOW] [+0.1S] [+1S]
-Clip length: 6.9 s
-[WHOLE VIDEO | PORTRAIT FRAME]  [Left] [Center] [Right]
-Title [ … ]   [PUBLISHED | DRAFT]   [SAVE CLIP]
+[← CLIPS] [https://youtu.be/…              ]
+┌──────────── video 16:9 ─────────────┐   svetlý rámček = čo uvidí telefón,
+│ ┌──────┐                            │   ťahá sa prstom do strán
+│ │  ⟷   │                            │
+└─┴──────┴────────────────────────────┘
+0:37.8                            22:24.0
+                                  [END]
+[|███████████████████████████████████|]   ← celé video, červené úchyty ťaháš
+[START]
+[-1S] [-0.1S] [START 0:37.8] [+0.1S] [+1S]
+[-1S] [-0.1S] [ END 0:45.0 ] [+0.1S] [+1S]
+[PLAY] [0.5×] [SOUND]               7.2 s
+[WHOLE VIDEO | PORTRAIT FRAME]
+[Title …                    ] [PUBLISHED]
+[             SAVE CLIP              ]
 ```
 
-**Prečo jedna sada tlačidiel pre START aj END:** na telefóne je málo miesta. Hore si vyberieš, ktorý koniec posúvaš (zvýrazní sa červenou), a tlačidlá ±1 s, ±0,1 s a *Set = now* menia iba ten. Pri výbere sa video presunie na daný čas, takže hneď vidíš, kde úsek začína alebo končí.
+**Prečo takto:** jedna os, dva úchyty a tlačidlá po sekundách. Pri novom klipe je START na začiatku videa a END na konci, takže vždy vidíš, kde čo je. Úchyty potiahneš zhruba na miesto a tlačidlami doladíš presne. Ťuknutím na červené políčko s časom (START / END) skočí video na ten čas.
+
+**Prečo START dole a END hore:** pri krátkom klipe sú úchyty blízko seba. Keby boli na rovnakej strane, prekrývali by sa. Štítok START smeruje doprava a END doľava, takže ani na kraji osi nevytŕčajú.
+
+**Jedna obrazovka:** editor nemá scrollovanie. Tlačidlá sú nižšie (38 px), názov a stav sú v jednom riadku (ťuknutím na PUBLISHED / DRAFT sa stav prepne) a *Save clip* je vždy dole. Na nízkych obrazovkách (`max-height: 720px`) sú medzery menšie a video zaberie najviac 30 % výšky.
 
 ```js
-// START je vždy aspoň o 0,5 s skôr ako END a oba sú vnútri videa
-if (which === 'start') setStart(round1(Math.min(Math.max(0, value), clipEnd - MIN_CLIP)));
-else                   setEnd(round1(Math.max(Math.min(duration, value), start + MIN_CLIP)));
+// ťahanie: video sa zastaví a skočí najviac raz za 200 ms
+scrub(t) {
+  if (!s.active) { s.active = true; player.pauseVideo(); }
+  if (Date.now() - s.last >= 200) { s.last = Date.now(); player.seekTo(t, true); }
+  else /* posledná poloha sa dobehne časovačom */ ...
+},
+// prst pustený: presný skok, video ostane stáť na tom obrázku
+endScrub(t) { player.seekTo(t, true); }
 ```
 
-**Preview clip** používa rovnaký trik ako feed: každých 100 ms sa pozrie na čas a po END skočí na START.
+> **Chyba, na ktorú sme narazili:** prvá verzia volala `seekTo` pri každom pohybe posuvníka, teda desiatky ráz za sekundu. Každý skok núti YouTube načítať nové dáta, preto video sekalo. Teraz skáče najviac 5× za sekundu a počas ťahania stojí.
 
-> **Častá chyba:** dať video v editore do bežného toku stránky. Kým admin zíde dole k tlačidlám START / END, video mu zmizne z obrazovky a nevidí, čo nastavuje. Preto sú video, čas a časová os v jednom bloku s `position: sticky`.
+> **Chyba, na ktorú sme narazili:** úchyt END na samom konci osi presahoval dotykovou plochou (44 px) cez okraj obrazovky. Objavil sa vodorovný posuvník a štítok START bol na začiatku odrezaný („TART“). Riešenie: os má z oboch strán 10 px voľného miesta a editor má `overflow-x: hidden`.
 
-> **Chyba, na ktorú sme narazili:** blok s `top: 0` sa prilepil 20 px pod horný okraj a cez medzeru presvital obsah. `top` sa počíta od vnútorného okraja (padding) obrazovky, preto má blok `top: -20px` a vlastnú výplň.
+> **Dobré vedieť:** po skoku na vzdialený čas YouTube chvíľu načítava a hlási ešte starý čas. Biela čiara by preto na moment odskočila späť. Editor preto ukazuje cieľový čas, kým YouTube nedobehne (najviac 3 sekundy).
 
 ### 40.2 Rámček na výšku vo feede
 
 Hokejové zápisy sú na šírku (16:9), telefón je na výšku.
+
+V editore: ťuknutie do videa = play / pause, **ťahanie do strán = posun rámčeka** (rámček sa posunie pod prst).
 
 | | Whole video (`crop_x = null`) | Portrait frame (`crop_x` 0 – 1) |
 |---|---|---|
@@ -1170,24 +1190,26 @@ Chrome (Playwright), obrazovka 390 × 844, tvoja databáza. Testovací klip bol 
 | Krok | Výsledok |
 |---|---|
 | neprihlásený `/admin` → prihlásenie → po prihlásení späť na `/admin` | ✔ |
-| zoznam: 2 klipy, PUBLISHED, úsek, *No votes yet* | ✔ |
+| zoznam: 2 klipy, PUBLISHED, úsek, *No votes yet*, tlačidlo **← Feed** vráti na feed | ✔ |
 | vloženie odkazu `youtube.com/watch?v=…&t=5s` → video sa načíta, dĺžka 22:24, návrh START 0:00 / END 0:10 | ✔ |
-| +1 s × 3 na START, −0,1 s na END → 0:03.0 / 0:09.9, dĺžka 6,9 s | ✔ |
-| Preview clip → prehráva sa vnútri úseku (0:05.3) | ✔ |
-| Portrait frame → Right → svetlý rámček pri pravom okraji videa | ✔ |
-| Save clip → klip je v zozname prvý, s poznámkou *frame* | ✔ |
-| feed: klip vyplní celú výšku (video 1156 × 650 px), zobrazený pravý okraj | ✔ |
-| Hide → DRAFT; Edit → načíta 0:03.0 / 0:09.9 a zapnutý rámček | ✔ |
-| Delete → okienko → klip zmizol | ✔ |
-| po zídení dole v editore ostáva video hore | ✔ |
+| Save clip s rámčekom → klip je v zozname prvý, s poznámkou *frame*; vo feede vyplní výšku (1156 × 650 px) | ✔ |
+| Hide → DRAFT; Edit → načíta uložené časy a rámček; Delete → okienko → klip zmizol | ✔ |
+| nový klip: START 0:00.0, END na konci videa (22:24.0) | ✔ |
+| potiahnutie úchytov START a END priamo na osi | ✔ |
+| +1 s pri START a −0,1 s pri END → presne o toľko | ✔ |
+| ťuknutie do videa → PLAY ↔ PAUSE | ✔ |
+| Portrait frame, ťahanie po videu doprava → rámček pri pravom okraji | ✔ |
+| Save bez názvu → *Give the clip a title.*; PUBLISHED ↔ DRAFT jedným ťuknutím | ✔ |
+| úchyty úplne na krajoch → štítky vnútri osi, žiadne bočné scrollovanie | ✔ |
+| bez scrollovania: 390 × 844 (bežný telefón), 375 × 667 (iPhone SE), 750 × 642 (počítač) | ✔ |
 | chyby v konzole | žiadne |
 
 ## 43. AKO SI TO OVERÍŠ
 
 1. `npm run dev` → prihlás sa ako admin → ťukni na **A**.
 2. **+ New clip** → vlož odkaz na hokejové video z YouTube.
-3. Nastav START / END, ťukni **Preview clip**.
-4. Skús **Portrait frame** a posuň rámček.
+3. Potiahni červené úchyty START / END na osi a dolaď ich tlačidlami −1 s … +1 s.
+4. Skús **Portrait frame** a potiahni rámček prstom po videu.
 5. **Save clip** → choď na feed (logo vľavo hore) → nový klip je prvý.
 
 > **Častá chyba:** niektoré YouTube videá majú vložené prehrávanie zakázané (napríklad zápasy NHL od niektorých vysielateľov). Také video sa v editore ani vo feede neprehrá. Pred uložením si vždy over, že v editore hrá.
@@ -1212,12 +1234,15 @@ Návod na spustenie a zverejnenie: GitHub (už prepojený) → Netlify (build `n
 **2. Čo znamená `crop_x = null` a čo `crop_x = 0.5`?**
 *Odpoveď:* `null` = rámček nie je, vidieť celé video. `0.5` = video vyplní výšku telefónu a vidieť jeho stred.
 
-**3. Prečo je video v editore „prilepené“ hore?**
-*Odpoveď:* Aby admin pri posúvaní START / END stále videl obraz a časovú os (`position: sticky`).
+**3. Prečo editor nemá scrollovanie?**
+*Odpoveď:* Admin má vidieť video, os aj tlačidlá naraz a ovládať ich jednou rukou. Preto sú tlačidlá menšie, názov a stav sú v jednom riadku a na nízkych obrazovkách je menšie video.
 
 **4. Prečo sa po zmazaní klipu zmažú aj jeho hlasy?**
 *Odpoveď:* Stĺpec `votes.video_id` má `on delete cascade`. Hlasy k neexistujúcemu videu by nemali zmysel.
 
 **5. Stačí skryť tlačidlo A pred bežným používateľom?**
 *Odpoveď:* Nie. Je to iba pohodlie. Skutočnú ochranu robia RLS pravidlá v databáze, ktoré zápis do `videos` dovolia iba adminovi.
+
+**6. Prečo pri ťahaní úchytu video nesekalo až po úprave?**
+*Odpoveď:* Každý `seekTo` núti YouTube načítať dáta. Prvá verzia ho volala pri každom pohybe prsta. Teraz sa video počas ťahania zastaví a skáče najviac 5× za sekundu. Po pustení prsta príde jeden presný skok.
 

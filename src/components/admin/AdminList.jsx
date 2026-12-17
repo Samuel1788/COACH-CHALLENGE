@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
 import { formatTime } from '../../lib/time.js';
 import Popup from '../Popup.jsx';
@@ -39,8 +40,9 @@ export default function AdminList({ onNew, onEdit }) {
   return (
     <section className="screen admin-list">
       <div className="admin-head">
+        <Link to="/" className="btn btn-ghost btn-small">← Feed</Link>
         <h1 className="h2">Clips</h1>
-        <button type="button" className="btn btn-red btn-small" onClick={onNew}>+ New clip</button>
+        <button type="button" className="btn btn-red btn-small" onClick={onNew}>+ New</button>
       </div>
 
       {error && <p className="form-error" role="alert">{error}</p>}

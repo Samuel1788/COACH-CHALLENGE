@@ -1,39 +1,39 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
 import { parseYouTubeId } from '../../lib/youtube.js';
 import { formatTime, round1 } from '../../lib/time.js';
 import { useEditorPlayer } from '../../lib/useEditorPlayer.js';
 import Timeline from './Timeline.jsx';
-import FramePicker from './FramePicker.jsx';
+import FramePicker, { FRAME_W } from './FramePicker.jsx';
 
 const MIN_CLIP = 0.5; // seconds
 const NUDGES = [-1, -0.1, 0.1, 1];
 
-// Add / edit one clip: YouTube link -> pick START and END on the timeline
-// -> optional portrait frame -> title + status -> Save clip.
-// `video` = the clip being edited, or null for a new one.
+// Add / edit one clip on ONE screen (no scrolling):
+// YouTube link -> drag the red START / END on the bar (fine tune with the
+// buttons) -> optional portrait frame (drag it on the video) -> title,
+// status -> Save. `video` = the clip being edited, or null for a new one.
 export default function ClipEditor({ video, onDone }) {
   const [link, setLink] = useState(video ? `https://youtu.be/${video.youtube_id}` : '');
   const youtubeId = parseYouTubeId(link);
 
   const [start, setStart] = useState(video ? Number(video.start_seconds) : 0);
-  const [end, setEnd] = useState(video ? Number(video.end_seconds) : null); // null = not set yet
-  const [edge, setEdge] = useState('start'); // which end the buttons move
-  const [previewing, setPreviewing] = useState(false);
+  const [end, setEnd] = useState(video ? Number(video.end_seconds) : null); // null = end of the video
   const [cropX, setCropX] = useState(video?.crop_x == null ? null : Number(video.crop_x));
   const [title, setTitle] = useState(video?.title ?? '');
   const [status, setStatus] = useState(video?.status ?? 'published');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const tapRef = useRef(null); // finger on the video: tap = play/pause, drag = move frame
 
-  const clipEnd = end ?? start + 10;
-  const player = useEditorPlayer(youtubeId, start, previewing ? { start, end: clipEnd } : null);
+  const player = useEditorPlayer(youtubeId, start);
   const { duration, time } = player;
+  const clipEnd = end ?? (duration || start + 10);
 
-  // New clip: once the video length is known, propose the first 10 s.
+  // New clip: START at the beginning, END at the end of the video.
   useEffect(() => {
-    if (end === null && duration) setEnd(round1(Math.min(start + 10, duration)));
-  }, [end, duration, start]);
+    if (end === null && duration) setEnd(round1(duration));
+  }, [end, duration]);
 
   // A different video = start over with the times.
   function changeLink(value) {
@@ -42,38 +42,43 @@ export default function ClipEditor({ video, onDone }) {
     if (parseYouTubeId(value) !== youtubeId) {
       setStart(0);
       setEnd(null);
-      setPreviewing(false);
     }
   }
 
-  // Move START or END, keeping START < END and both inside the video.
-  function moveEdge(which, value) {
-    const max = duration || Infinity;
-    if (which === 'start') {
-      const v = round1(Math.min(Math.max(0, value), clipEnd - MIN_CLIP));
-      setStart(v);
-      player.seek(v);
-    } else {
-      const v = round1(Math.max(Math.min(max, value), start + MIN_CLIP));
-      setEnd(v);
-      player.seek(Math.max(start, v - 1)); // show the last second before END
-    }
+  // how: 'drag' (finger moving), 'drop' (finger lifted), 'tap' (a button)
+  function moveEdge(which, value, how = 'tap') {
+    const v = which === 'start'
+      ? round1(Math.min(Math.max(0, value), clipEnd - MIN_CLIP))
+      : round1(Math.max(Math.min(duration || Infinity, value), start + MIN_CLIP));
+    if (which === 'start') setStart(v);
+    else setEnd(v);
+    if (how === 'drag') player.scrub(v);
+    else if (how === 'drop') player.endScrub(v);
+    else player.seek(v);
   }
 
-  function selectEdge(which) {
-    setEdge(which);
-    setPreviewing(false);
-    player.seek(which === 'start' ? start : clipEnd);
+  // Finger on the video: a tap plays / pauses; with the portrait frame on,
+  // a sideways drag moves the frame under the finger.
+  function videoDown(e) {
+    tapRef.current = { x: e.clientX, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
   }
 
-  function togglePreview() {
-    if (previewing) {
-      setPreviewing(false);
-      return;
-    }
-    setPreviewing(true);
-    player.seek(start);
-    player.play();
+  function videoMove(e) {
+    const tap = tapRef.current;
+    if (!tap || cropX === null) return;
+    if (Math.abs(e.clientX - tap.x) > 6) tap.moved = true;
+    if (!tap.moved) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const centre = (e.clientX - box.left) / box.width;
+    const x = (centre - FRAME_W / 2) / (1 - FRAME_W);
+    setCropX(Math.round(Math.min(1, Math.max(0, x)) * 100) / 100);
+  }
+
+  function videoUp() {
+    const tap = tapRef.current;
+    tapRef.current = null;
+    if (tap && !tap.moved) player.toggle();
   }
 
   async function save(e) {
@@ -100,119 +105,116 @@ export default function ClipEditor({ video, onDone }) {
     onDone();
   }
 
-  const value = edge === 'start' ? start : clipEnd;
-
   return (
-    <form className="screen admin-editor" onSubmit={save}>
-      <div className="admin-head">
-        <button type="button" className="btn btn-ghost btn-small" onClick={onDone}>← Clips</button>
-        <h1 className="h2">{video ? 'Edit clip' : 'New clip'}</h1>
-      </div>
-
-      <label className="field">
-        <span className="field-label">YouTube link</span>
+    <form className="admin-editor" onSubmit={save}>
+      <div className="editor-top">
+        <button type="button" className="ctrl" onClick={onDone}>← Clips</button>
         <input
-          className="input"
+          className="input input-small"
           type="url"
           inputMode="url"
-          placeholder="https://youtube.com/watch?v=…"
+          placeholder="Paste YouTube link"
+          aria-label="YouTube link"
           value={link}
           onChange={(e) => changeLink(e.target.value)}
         />
-      </label>
-      {link && !youtubeId && <p className="form-error">This is not a YouTube video link.</p>}
+      </div>
 
-      {youtubeId && (
-        <>
-          {/* Video + timeline stay stuck at the top while the admin scrolls to the buttons */}
-          <div className="editor-sticky">
-          <div className="editor-video">
+      <div className="editor-video">
+        {youtubeId ? (
+          <>
             <div ref={player.hostRef} className="yt-host" />
-            <button type="button" className="video-tap" onClick={player.toggle} aria-label={player.playing ? 'Pause' : 'Play'} />
-            {cropX !== null && <div className="crop-frame" style={{ '--crop-x': cropX }} />}
-          </div>
+            {cropX !== null && (
+              <div className="crop-frame" style={{ '--crop-x': cropX }}>
+                <span className="crop-hint">⟷</span>
+              </div>
+            )}
+            <button
+              type="button"
+              className={cropX !== null ? 'video-tap is-frame' : 'video-tap'}
+              onPointerDown={videoDown}
+              onPointerMove={videoMove}
+              onPointerUp={videoUp}
+              onPointerCancel={() => { tapRef.current = null; }}
+              aria-label={player.playing ? 'Pause' : 'Play'}
+            />
+          </>
+        ) : (
+          <p className="editor-empty">{link ? 'This is not a YouTube video link.' : 'Paste a YouTube link above.'}</p>
+        )}
+      </div>
 
-          <div className="editor-time">
-            <span>{formatTime(time)}</span>
-            <span className="muted">{formatTime(duration)}</span>
-          </div>
-          <Timeline duration={duration} time={time} start={start} end={clipEnd} onSeek={(t) => { setPreviewing(false); player.seek(t); }} />
-          </div>
+      <div className="editor-time">
+        <span>{formatTime(time)}</span>
+        <span className="muted">{formatTime(duration)}</span>
+      </div>
+      <Timeline
+        duration={duration}
+        time={time}
+        start={start}
+        end={clipEnd}
+        onScrub={player.scrub}
+        onScrubEnd={player.endScrub}
+        onEdge={(which, t) => moveEdge(which, t, 'drag')}
+        onEdgeEnd={(which, t) => moveEdge(which, t, 'drop')}
+      />
 
-          <div className="editor-controls">
-            <button type="button" className="ctrl" onClick={player.toggle} disabled={!player.ready}>
-              {player.playing ? 'Pause' : 'Play'}
-            </button>
-            <button type="button" className="ctrl" onClick={() => player.setSpeed(0.5)} aria-pressed={player.rate === 0.5}
-              disabled={!player.rates.includes(0.5)}>0.5×</button>
-            <button type="button" className="ctrl" onClick={player.toggleMute} disabled={!player.ready}>
-              {player.muted ? 'Sound' : 'Mute'}
-            </button>
-            <button type="button" className="ctrl ctrl-wide" onClick={togglePreview} aria-pressed={previewing} disabled={!player.ready}>
-              {previewing ? 'Stop preview' : 'Preview clip'}
-            </button>
-          </div>
-
-          <div className="edge-tabs" role="tablist">
-            {['start', 'end'].map((which) => (
-              <button
-                key={which}
-                type="button"
-                role="tab"
-                aria-selected={edge === which}
-                className={edge === which ? 'edge-tab is-active' : 'edge-tab'}
-                onClick={() => selectEdge(which)}
-              >
-                <span className="edge-label">{which}</span>
-                <span className="edge-value">{formatTime(which === 'start' ? start : clipEnd)}</span>
-              </button>
-            ))}
-          </div>
-
-          <input
-            className="range"
-            type="range"
-            min={0}
-            max={duration || clipEnd}
-            step={0.1}
-            value={value}
-            onChange={(e) => moveEdge(edge, Number(e.target.value))}
-            aria-label={`${edge} time`}
-          />
-
-          <div className="nudges">
+      {['start', 'end'].map((which) => {
+        const value = which === 'start' ? start : clipEnd;
+        return (
+          <div key={which} className="edge-row">
             {NUDGES.slice(0, 2).map((n) => (
-              <button key={n} type="button" className="ctrl" onClick={() => moveEdge(edge, value + n)}>{n}s</button>
+              <button key={n} type="button" className="ctrl" onClick={() => moveEdge(which, value + n)} disabled={!player.ready}>{n}s</button>
             ))}
-            <button type="button" className="ctrl ctrl-set" onClick={() => moveEdge(edge, time)} disabled={!player.ready}>
-              Set = now
+            <button type="button" className="edge-value" onClick={() => player.seek(value)} disabled={!player.ready}>
+              <small>{which}</small> {formatTime(value)}
             </button>
             {NUDGES.slice(2).map((n) => (
-              <button key={n} type="button" className="ctrl" onClick={() => moveEdge(edge, value + n)}>+{n}s</button>
+              <button key={n} type="button" className="ctrl" onClick={() => moveEdge(which, value + n)} disabled={!player.ready}>+{n}s</button>
             ))}
           </div>
-          <p className="field-note">Clip length: {(clipEnd - start).toFixed(1)} s</p>
+        );
+      })}
 
-          <FramePicker value={cropX} onChange={setCropX} />
-        </>
-      )}
+      <div className="editor-controls">
+        <button type="button" className="ctrl" onClick={player.toggle} disabled={!player.ready}>
+          {player.playing ? 'Pause' : 'Play'}
+        </button>
+        <button type="button" className="ctrl" onClick={() => player.setSpeed(0.5)} aria-pressed={player.rate === 0.5}
+          disabled={!player.rates.includes(0.5)}>0.5×</button>
+        <button type="button" className="ctrl" onClick={player.toggleMute} disabled={!player.ready}>
+          {player.muted ? 'Sound' : 'Mute'}
+        </button>
+        <span className="clip-length" title="Clip length">
+          {clipEnd - start < 60 ? `${(clipEnd - start).toFixed(1)} s` : formatTime(clipEnd - start)}
+        </span>
+      </div>
 
-      <label className="field">
-        <span className="field-label">Title (only admins see it)</span>
-        <input className="input" type="text" maxLength={80} value={title} onChange={(e) => { setTitle(e.target.value); setError(''); }} />
-      </label>
+      <FramePicker value={cropX} onChange={setCropX} />
 
-      <div>
-        <span className="field-label">Status</span>
-        <div className="tabs">
-          <button type="button" className={status === 'published' ? 'tab is-active' : 'tab'} onClick={() => setStatus('published')}>Published</button>
-          <button type="button" className={status === 'draft' ? 'tab is-active' : 'tab'} onClick={() => setStatus('draft')}>Draft</button>
-        </div>
+      <div className="editor-title">
+        <input
+          className="input input-small"
+          type="text"
+          maxLength={80}
+          placeholder="Title (only admins see it)"
+          aria-label="Title"
+          value={title}
+          onChange={(e) => { setTitle(e.target.value); setError(''); }}
+        />
+        <button
+          type="button"
+          className={status === 'published' ? 'ctrl status-btn is-published' : 'ctrl status-btn'}
+          onClick={() => setStatus(status === 'published' ? 'draft' : 'published')}
+          aria-label="Status – tap to change"
+        >
+          {status}
+        </button>
       </div>
 
       {error && <p className="form-error" role="alert">{error}</p>}
 
-      <button type="submit" className="btn btn-red btn-block" disabled={saving}>
+      <button type="submit" className="btn btn-red btn-block btn-save" disabled={saving}>
         {saving ? 'Saving…' : 'Save clip'}
       </button>
     </form>

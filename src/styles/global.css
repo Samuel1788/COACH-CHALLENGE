@@ -852,10 +852,6 @@ code {
   gap: 12px;
 }
 
-.admin-editor {
-  gap: 12px;
-}
-
 /* ---------- Clip list ---------- */
 
 .clip-list {
@@ -936,19 +932,32 @@ code {
   color: var(--red-hi);
 }
 
-/* ---------- Clip editor ---------- */
+/* ---------- Clip editor: one screen, no scrolling ---------- */
 
-.editor-sticky {
-  position: sticky;
-  top: -20px; /* sticks over the screen's 20px top padding too */
-  z-index: 2;
+.admin-editor {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden; /* edge handles must never make the page scroll sideways */
+  overflow-y: auto;   /* only a fallback for very small phones */
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: -8px -16px 0;
-  padding: 8px 16px 10px;
-  background: var(--navy-950);
-  border-bottom: 2px solid var(--navy-700);
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+}
+
+.editor-top {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px;
+}
+
+.editor-top .ctrl {
+  padding: 0 10px;
+}
+
+.input-small {
+  min-height: 40px;
+  padding: 6px 10px;
 }
 
 .editor-video {
@@ -957,7 +966,18 @@ code {
   aspect-ratio: 16 / 9;
   background: #000;
   overflow: hidden;
-  margin: 0 -16px; /* full screen width */
+  /* full screen width, but on short screens at most 30 % of the height,
+     so the whole editor fits without scrolling */
+  margin-inline: max(-12px, calc((100% - 30dvh * 16 / 9) / 2));
+}
+
+.editor-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--silver);
 }
 
 /* Portrait frame preview: bright box = what a phone shows, the rest dimmed */
@@ -973,18 +993,38 @@ code {
   pointer-events: none;
 }
 
+.crop-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  padding: 0 8px;
+  background: var(--white);
+  color: var(--navy-950);
+  font-weight: 700;
+}
+
+/* portrait frame on: sideways drag on the video moves the frame */
+.video-tap.is-frame {
+  touch-action: pan-y;
+}
+
 .editor-time {
   display: flex;
   justify-content: space-between;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 16px;
+  margin-bottom: -4px;
 }
 
+/* the bar: whole video. START grip hangs below, END grip sits above,
+   so they never cover each other on a short clip */
 .timeline {
   position: relative;
   flex: none;
-  height: 40px;
+  height: 36px;
+  margin: 18px 10px; /* room for the handles' touch area at the very ends */
   background: var(--navy-800);
   border: 2px solid var(--navy-700);
   touch-action: none; /* dragging moves the time, not the page */
@@ -996,7 +1036,7 @@ code {
   top: 0;
   bottom: 0;
   background: var(--red);
-  opacity: 0.8;
+  opacity: 0.55;
 }
 
 .timeline-head {
@@ -1006,76 +1046,131 @@ code {
   width: 3px;
   margin-left: -1px;
   background: var(--white);
+  pointer-events: none;
+}
+
+.handle {
+  position: absolute;
+  top: -20px;
+  bottom: -20px;
+  width: 44px; /* big touch area */
+  transform: translateX(-50%);
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.handle::before { /* the visible red line */
+  content: '';
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  left: 50%;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--red-hi);
+}
+
+/* START label points right, END label left: both stay inside the bar */
+.handle-grip {
+  position: absolute;
+  padding: 1px 6px;
+  background: var(--red);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.handle-start .handle-grip { bottom: 0; left: calc(50% - 2px); }
+.handle-end .handle-grip { top: 0; right: calc(50% - 2px); }
+
+/* START / END rows: -1s -0.1s [value] +0.1s +1s */
+.edge-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.7fr 1fr 1fr;
+  gap: 6px;
+}
+
+.edge-row .ctrl,
+.editor-controls .ctrl,
+.editor-title .ctrl {
+  min-height: 38px;
+  font-size: 15px;
+}
+
+.edge-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  background: var(--red);
+  border: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.edge-value small {
+  font-family: var(--font-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .editor-controls {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1.6fr;
-  gap: 6px;
-}
-
-.edge-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 2px solid var(--navy-700);
-}
-
-.edge-tab {
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: repeat(3, 1fr) auto;
   align-items: center;
-  padding: 6px 0;
-  background: var(--navy-900);
-  border: 0;
-  color: var(--silver);
-  cursor: pointer;
-}
-
-.edge-tab.is-active {
-  background: var(--red);
-  color: var(--white);
-}
-
-.edge-label {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.edge-value {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 26px;
-}
-
-.nudges {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr;
   gap: 6px;
 }
 
-.ctrl-set {
+.clip-length {
+  min-width: 56px;
+  text-align: right;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--silver);
+}
+
+.tabs-small .tab {
+  min-height: 38px;
+  font-size: 15px;
+}
+
+.editor-title {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.status-btn {
+  min-width: 104px;
+}
+
+.status-btn.is-published {
   background: var(--blue);
   border-color: var(--blue-hi);
 }
 
-.range {
-  width: 100%;
-  height: 32px;
-  margin: 0;
-  accent-color: var(--red);
+.btn-save {
+  flex: none;
+  min-height: 48px;
+  margin-top: auto;
 }
 
-.frame-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* small phones (iPhone SE, …): tighter, so the editor still fits */
+@media (max-height: 720px) {
+  .admin-editor { gap: 4px; padding-top: 6px; }
+  .timeline { height: 30px; margin: 17px 10px; }
+  .edge-row .ctrl,
+  .editor-controls .ctrl,
+  .editor-title .ctrl,
+  .tabs-small .tab,
+  .editor-top .ctrl,
+  .input-small { min-height: 34px; }
+  .input-small { padding: 4px 10px; }
+  .btn-save { min-height: 42px; }
 }
-
-.frame-presets {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
