@@ -329,32 +329,6 @@ Súbor `supabase/schema.sql`, ktorý spustíš v Supabase SQL Editore:
 | RLS politiky | kto smie čo čítať a meniť |
 | trigger | po registrácii automaticky vytvorí profil |
 
-## 10. OTÁZKY NA KONTROLU POROZUMENIA
-
-**1. Prečo používame HashRouter, a nie obyčajný BrowserRouter?**
-*Odpoveď:* Pri BrowserRouter by adresa `/admin` išla na server, ktorý taký súbor nemá, a vrátil by chybu 404. Netlify by potreboval presmerovanie (`_redirects` alebo `netlify.toml`), čo zadanie zakazuje. Pri HashRouter sa časť za `#` na server neposiela.
-
-**2. Musí mať každý používateľ svoje kľúče?**
-*Odpoveď:* Nie. Kľúče nastaví raz majiteľ aplikácie (lokálne `.env.local`, na Netlify v nastaveniach). Sú súčasťou buildu a každý návštevník sa cez ne pripojí automaticky. Používateľ sa len zaregistruje e-mailom a heslom.
-
-**3. Smie byť anon key vo frontende? A service_role key?**
-*Odpoveď:* Anon key áno. Je verejný a čo s ním ide robiť, obmedzujú pravidlá RLS v databáze. Service_role key nie, lebo obchádza všetky pravidlá a ktokoľvek by s ním mohol napr. čítať cudzie hlasy alebo zmazať videá.
-
-**4. Prečo `100dvh`, a nie `100vh`?**
-*Odpoveď:* Na mobile `100vh` počíta aj s plochou pod lištou prehliadača, takže spodok stránky (tlačidlá FOUL / NO FOUL) by bol schovaný. `100dvh` je vždy výška, ktorú naozaj vidíš.
-
-**5. Čo sa stane, keď spustíš aplikáciu bez súboru `.env.local`?**
-*Odpoveď:* Spustí sa, `supabase` bude `null` a v strede vyskočí okienko „Database not connected“. Prihlásenie a hlasovanie zatiaľ nebudú fungovať.
-
-**6. Prečo okienko so správou neposunie video nižšie?**
-*Odpoveď:* Má `position: absolute`, takže je mimo bežného toku stránky a nezaberá miesto. Pláva nad obsahom.
-
-**7. Prečo nad videom nie je číslo ani obtiažnosť?**
-*Odpoveď:* Používateľovi nič nehovoria a len berú miesto videu. Feed má fungovať ako TikTok: video, rozhodnutie, ďalšie video.
-
-**8. Prečo sa import fontu písal bez `.css`?**
-*Odpoveď:* Balík má v `exports` pravidlo, ktoré príponu `.css` pridá sám. S príponou by hľadal `700.css.css` a build by zlyhal.
-
 ---
 
 # Časť 2 · Databáza v Supabase
@@ -595,29 +569,6 @@ Admin účet **admin@gmail.com** je vytvorený priamo v databáze (s potvrdeným
 
 Obrazovka **Sign in / Sign up** (e-mail + heslo, pri registrácii výber *Fan* alebo *Referee* z tabuľky `viewer_types`), profil so zmenou typu a počtom hlasov (`my_stats`) a napojenie ikony v hornom bare (panáčik / píšťalka / červené A).
 
-## 20. OTÁZKY NA KONTROLU POROZUMENIA
-
-**1. Prečo si používateľ nemôže prečítať tabuľku `votes` a spočítať hlasy sám?**
-*Odpoveď:* Videl by tak, ako hlasovali konkrétni ľudia, a štatistiku aj pred vlastným hlasovaním. RLS mu dovolí čítať iba vlastné hlasy.
-
-**2. Ako sa teda dostane k štatistike?**
-*Odpoveď:* Iba cez funkciu `get_vote_result` (alebo `cast_vote`). Je `security definer`, takže hlasy všetkých spočítať môže, ale najprv overí, že volajúci už o videu hlasoval. Inak vráti `NULL`. A vráti len súčty, nie mená.
-
-**3. Prečo nestačí skryť tlačidlá admina vo frontende?**
-*Odpoveď:* Publishable kľúč je verejný a požiadavky do databázy sa dajú posielať aj mimo aplikácie. Ochranu musí robiť databáza (RLS + GRANT), frontend je len pohodlie.
-
-**4. Čo sa stane, keď si používateľ skúsi cez API nastaviť `is_admin = true`?**
-*Odpoveď:* Databáza to odmietne (*permission denied*), lebo `authenticated` má právo meniť iba stĺpce `display_name` a `viewer_type`.
-
-**5. Prečo sa ukladá `viewer_type_at_vote` a nie iba `user_id`?**
-*Odpoveď:* Aby sa štatistiky spätne nemenili, keď si niekto zmení typ účtu, a aby si typ v hlase nemohol podvrhnúť (dopĺňa ho databáza z profilu).
-
-**6. Čo vráti `cast_vote`, keď kliknem na FOUL druhýkrát?**
-*Odpoveď:* Ten istý výsledok ako prvýkrát. `on conflict do nothing` druhý hlas ignoruje, takže prvý zostáva.
-
-**7. Prečo sa dá skript spustiť viackrát bez chyby?**
-*Odpoveď:* Každý príkaz je napísaný tak, aby existujúce veci preskočil alebo nahradil (`if not exists`, `or replace`, `drop … if exists`).
-
 ---
 
 # Časť 3 · Prihlásenie, registrácia a profil
@@ -767,23 +718,6 @@ Supabase má po vytvorení projektu zapnuté potvrdzovanie e-mailu (overené: `m
 ## 27. ČO PRÍDE ĎALEJ: KROK 5, FEED
 
 Skutočný feed: zoznam zverejnených videí, vertikálne posúvanie (scroll-snap) ako TikTok, YouTube prehrávač, ktorý prehrá iba úsek start → end v slučke, Play / 0.5× / 0.25× a tlačidlá FOUL / NO FOUL napojené na `cast_vote`.
-
-## 28. OTÁZKY NA KONTROLU POROZUMENIA
-
-**1. Ako sa typ účtu (Fan / Referee) dostane z formulára do databázy?**
-*Odpoveď:* Aplikácia ho pošle v `signUp` ako user metadata (`options.data`). Trigger `handle_new_user` ho po vytvorení účtu prečíta a zapíše do `profiles.viewer_type`.
-
-**2. Prečo zostanem prihlásený aj po zatvorení prehliadača?**
-*Odpoveď:* Supabase uloží session do úložiska prehliadača (`persistSession: true`) a `getSession()` ju pri ďalšej návšteve načíta.
-
-**3. Prečo sa po zmene typu účtu nezmenia moje staré hlasy v štatistikách?**
-*Odpoveď:* Každý hlas má uložený `viewer_type_at_vote`, teda typ v čase hlasovania. Zmena profilu ovplyvní iba nové hlasy.
-
-**4. Prečo je potrebné vypnúť Confirm email?**
-*Odpoveď:* Zabudovaný e-mailový server Supabase posiela e-maily iba členom tímu projektu a len pár za hodinu. Bežní používatelia by potvrdenie nedostali a nemohli by sa prihlásiť.
-
-**5. Ako aplikácia vie, či ukázať píšťalku?**
-*Odpoveď:* Pozrie sa, do akej `stats_group` patrí typ účtu v profile. Ak do `referees`, ukáže píšťalku.
 
 ---
 
@@ -990,7 +924,7 @@ Test bežal automaticky v Chrome (Playwright, obrazovka 390 × 844 ako iPhone) p
 
 > **Dobré vedieť:** Na screenshotoch z testov s dvojnásobným rozlíšením bol obraz YouTube zmenšený v rohu. Je to chyba vykresľovania v testovacom (headless) Chrome: iframe mal správnu veľkosť 390 × 650 a pri bežnom rozlíšení video vyplnilo celú šírku.
 
-V databáze sú teraz **2 testovacie videá** (*TEST clip 1*, *TEST clip 2*, ukážkové video YouTube API), aby si si feed mohol vyskúšať. Zmažeš ich v admine (krok 7).
+Počas vývoja boli v databáze 2 testovacie videá (*TEST clip 1*, *TEST clip 2*). Pred nasadením boli zmazané.
 
 ## 33. AKO SI TO OVERÍŠ
 
@@ -1013,29 +947,6 @@ V databáze sú teraz **2 testovacie videá** (*TEST clip 1*, *TEST clip 2*, uk�
 ## 35. ČO PRÍDE ĎALEJ: KROK 7, ADMIN
 
 Pridanie videa: vložíš YouTube odkaz, video sa prehrá priamo v admine, úchytmi START a END vyberieš úsek (aj tlačidlá ±1 s / ±0,1 s), stav Published / Draft a uložíš. Zoznam videí s počtom hlasov, úpravou, skrytím a zmazaním.
-
-## 36. OTÁZKY NA KONTROLU POROZUMENIA
-
-**1. Ako aplikácia zariadi, že sa prehrá iba úsek videa?**
-*Odpoveď:* Pri štarte skočí na START (`seekTo`) a každých 150 ms kontroluje čas prehrávania. Keď prejde END, skočí späť na START. YouTube samé „koniec úseku so slučkou“ nevie.
-
-**2. Prečo sa video spúšťa bez zvuku?**
-*Odpoveď:* Prehliadače (hlavne Safari na iPhone) dovolia automatické spustenie iba stlmeného videa. Zvuk sa dá zapnúť až dotykom používateľa.
-
-**3. Prečo sa feed posúva aj keď mám prst na videu?**
-*Odpoveď:* YouTube iframe má `pointer-events: none`, takže dotyky dostáva stránka. Ťuknutie zachytí priehľadné tlačidlo nad videom (play/pause), potiahnutie posunie feed.
-
-**4. Prečo nehrajú všetky videá naraz?**
-*Odpoveď:* IntersectionObserver určí jedinú kartu, ktorá je na obrazovke aspoň zo 60 %. Iba tá hrá. Jej susedia majú prehrávač načítaný, ale zastavený, a ostatné videá majú len náhľad. Šetrí to výkon aj batériu.
-
-**5. Prečo sa tlačidlá neposúvajú s videom?**
-*Odpoveď:* Posúva sa iba `section.feed` so samotnými videami. Ovládanie a FOUL / NO FOUL sú mimo nej, v `feed-shell`. Vždy patria videu, ktoré je práve na obrazovke (`active`).
-
-**6. Odkiaľ feed vie, že som o videu už hlasoval?**
-*Odpoveď:* Po prihlásení načíta tabuľku `votes`. RLS vráti iba moje hlasy, takže vidím, ktoré videá som už odhlasoval a čo som dal.
-
-**7. Prečo sa ďalšie video po posune spustí hneď?**
-*Odpoveď:* Predchádzajúce a ďalšie video majú prehrávač vytvorený vopred (`preload`), stlmený a zastavený na START. Po posune sa nič nenačítava, zavolá sa iba `playVideo()`.
 
 ---
 
@@ -1201,7 +1112,7 @@ Aj keby si niekto stránku admina „odomkol“ v prehliadači, databáza mu zá
 
 ## 42. OTESTOVANÉ V SKUTOČNOM PREHLIADAČI
 
-Chrome (Playwright), obrazovka 390 × 844, tvoja databáza. Testovací klip bol na konci zmazaný. V databáze sú opäť 2 testovacie videá a 0 hlasov.
+Chrome (Playwright), obrazovka 390 × 844, tvoja databáza. Testovací klip bol na konci zmazaný.
 
 | Krok | Výsledok |
 |---|---|
@@ -1236,33 +1147,13 @@ Chrome (Playwright), obrazovka 390 × 844, tvoja databáza. Testovací klip bol 
 
 | Úloha | Poznámka |
 |---|---|
-| Pridať niekoľko skutočných hokejových klipov | testovacie *TEST clip 1 / 2* potom zmaž cez **Delete** |
+| Pridať niekoľko skutočných hokejových klipov | databáza je prázdna, testovacie videá sú zmazané |
 | Vyskúšať rámček na výšku na telefóne | povedz, či sedí, čo vidíš |
 | Vypnúť **Confirm email** (kapitola 24), ak ešte nie je | inak sa noví používatelia neprihlásia |
 
 ## 45. ČO PRÍDE ĎALEJ: KROK 8, NASADENIE
 
 Návod na spustenie a zverejnenie: GitHub (už prepojený) → Netlify (build `npm run build`, priečinok `dist`, premenné prostredia) → nastavenie adries v Supabase Auth. **Predtým zmeníme heslo admina.**
-
-## 46. OTÁZKY NA KONTROLU POROZUMENIA
-
-**1. Prečo admin vidí aj drafty, ale bežný používateľ nie, keď obaja volajú rovnaký dotaz `from('videos').select('*')`?**
-*Odpoveď:* Filter robí databáza cez RLS. Pravidlo dovolí čítať riadky so stavom `published` každému a všetky riadky iba adminovi (`is_admin()`). Aplikácia nič neskrýva.
-
-**2. Čo znamená `crop_x = null` a čo `crop_x = 0.5`?**
-*Odpoveď:* `null` = rámček nie je, vidieť celé video. `0.5` = video vyplní výšku telefónu a vidieť jeho stred.
-
-**3. Prečo editor nemá scrollovanie?**
-*Odpoveď:* Admin má vidieť video, os aj tlačidlá naraz a ovládať ich jednou rukou. Preto sú tlačidlá menšie, názov a stav sú v jednom riadku a na nízkych obrazovkách je menšie video.
-
-**4. Prečo sa po zmazaní klipu zmažú aj jeho hlasy?**
-*Odpoveď:* Stĺpec `votes.video_id` má `on delete cascade`. Hlasy k neexistujúcemu videu by nemali zmysel.
-
-**5. Stačí skryť tlačidlo A pred bežným používateľom?**
-*Odpoveď:* Nie. Je to iba pohodlie. Skutočnú ochranu robia RLS pravidlá v databáze, ktoré zápis do `videos` dovolia iba adminovi.
-
-**6. Prečo pri ťahaní úchytu video nesekalo až po úprave?**
-*Odpoveď:* Každý `seekTo` núti YouTube načítať dáta. Prvá verzia ho volala pri každom pohybe prsta. Teraz sa video počas ťahania zastaví a skáče najviac 5× za sekundu. Po pustení prsta príde jeden presný skok.
 
 ---
 
@@ -1386,26 +1277,5 @@ Testovacie Python skripty (Playwright, databázové testy) boli iba v dočasnom 
 | Supabase: Site URL a Redirect URLs | 50 |
 | Supabase: vypnúť Confirm email | 50, 24 |
 | Zmeniť heslo admina | 51 |
-| Zmazať *TEST clip 1 / 2* a pridať skutočné klipy | 44 |
+| Pridať skutočné klipy (databáza je prázdna) | 43 |
 | Vyskúšať registráciu nového účtu na telefóne | — |
-
-## 55. OTÁZKY NA KONTROLU POROZUMENIA
-
-**1. Prečo musia byť kľúče k Supabase v nastaveniach Netlify, keď ich mám v `.env.local`?**
-*Odpoveď:* `.env.local` je v `.gitignore`, na GitHub sa nedostane. Netlify stavia aplikáciu z GitHubu, takže kľúče mu treba dať zvlášť.
-
-**2. Prečo sa zmena premennej prostredia neprejaví hneď?**
-*Odpoveď:* Vite vloží hodnoty `VITE_…` do kódu počas `npm run build`. Hotová stránka ich už nečíta, preto treba nový deploy.
-
-**3. Prečo netreba na Netlify nastavovať presmerovanie podstránok?**
-*Odpoveď:* Vďaka `HashRouter` je časť za `#` iba v prehliadači. Server vždy dostane požiadavku na `index.html`.
-
-**4. Čo sa stane, keď aplikáciu týždeň nikto neotvorí?**
-*Odpoveď:* Bezplatný Supabase projekt sa uspí. Dáta ostanú, ale prihlásenie a hlasovanie nefungujú, kým projekt v Supabase neobnovíš.
-
-**5. Prečo meniť heslo admina pred zverejnením?**
-*Odpoveď:* Admin môže pridávať a mazať videá. Jednoduché heslo sa dá uhádnuť, a keby ho niekto uhádol, RLS by ho pustilo, lebo by bol naozaj prihlásený ako admin.
-
-**6. Prečo sa kód adminu nesťahuje hneď pri otvorení aplikácie?**
-*Odpoveď:* `React.lazy` a dynamický `import()` z neho spravia samostatný súbor. Prehliadač ho stiahne až pri otvorení `/admin`, takže fanúšik načíta menej dát.
-
