@@ -65,7 +65,6 @@ export default function Profile() {
       <form className="form" onSubmit={save}>
         <span className="field-label">I am a</span>
         <TypePicker types={types} value={viewerType} onChange={(v) => { setViewerType(v); setStatus(''); }} />
-        <p className="field-note">Changing the type affects only your future votes.</p>
 
         <label className="field">
           <span className="field-label">Name</span>

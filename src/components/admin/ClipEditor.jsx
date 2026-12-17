@@ -113,7 +113,7 @@ export default function ClipEditor({ video, onDone }) {
           className="input input-small"
           type="url"
           inputMode="url"
-          placeholder="Paste YouTube link"
+          placeholder="YouTube link"
           aria-label="YouTube link"
           value={link}
           onChange={(e) => changeLink(e.target.value)}
@@ -140,7 +140,7 @@ export default function ClipEditor({ video, onDone }) {
             />
           </>
         ) : (
-          <p className="editor-empty">{link ? 'This is not a YouTube video link.' : 'Paste a YouTube link above.'}</p>
+          link && <p className="editor-empty">This is not a YouTube video link.</p>
         )}
       </div>
 
@@ -197,7 +197,7 @@ export default function ClipEditor({ video, onDone }) {
           className="input input-small"
           type="text"
           maxLength={80}
-          placeholder="Title (only admins see it)"
+          placeholder="Title"
           aria-label="Title"
           value={title}
           onChange={(e) => { setTitle(e.target.value); setError(''); }}

@@ -355,13 +355,6 @@ code {
   scroll-snap-stop: always; /* one swipe = one video */
 }
 
-.feed-end {
-  height: 40%;
-  display: grid;
-  place-items: center;
-  scroll-snap-align: end;
-}
-
 .card-video {
   height: 100%; /* fills the slide; the slide fills the scrolling area */
   background: #000;
@@ -702,12 +695,6 @@ code {
   font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--silver);
-}
-
-.field-note {
-  margin: -4px 0 0;
-  font-size: 14px;
   color: var(--silver);
 }
 

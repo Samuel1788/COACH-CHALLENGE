@@ -52,7 +52,6 @@ export default function AdminList({ onNew, onEdit }) {
 
       {error && <p className="form-error" role="alert">{error}</p>}
       {videos === null && <p className="muted">Loading…</p>}
-      {videos?.length === 0 && <p className="muted">No clips yet. Add the first one.</p>}
 
       <ul className="clip-list">
         {videos?.map((video) => (

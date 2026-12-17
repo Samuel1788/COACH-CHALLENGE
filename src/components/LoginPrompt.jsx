@@ -8,7 +8,6 @@ export default function LoginPrompt({ onClose }) {
 
   return (
     <Popup title="Sign in to vote" tone="blue" onClose={onClose}>
-      <p className="popup-text">Your call counts in the Fans or Referees stats.</p>
       <div className="btn-row">
         <button type="button" className="btn btn-ghost" onClick={() => go('signup')}>Create account</button>
         <button type="button" className="btn btn-blue" onClick={() => go('signin')}>Sign in</button>

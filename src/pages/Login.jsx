@@ -86,7 +86,7 @@ export default function Login() {
 
             <label className="field">
               <span className="field-label">Name</span>
-              <input className="input" type="text" autoComplete="nickname" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Optional" />
+              <input className="input" type="text" autoComplete="nickname" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
             </label>
           </>
         )}
@@ -106,7 +106,6 @@ export default function Login() {
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={isSignup ? 'At least 6 characters' : ''}
           />
         </label>
 

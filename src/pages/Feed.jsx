@@ -103,7 +103,6 @@ export default function Feed() {
     return (
       <section className="screen screen-center">
         <h1 className="h1">No videos yet</h1>
-        <p className="muted">New situations are coming soon.</p>
       </section>
     );
   }
@@ -127,9 +126,6 @@ export default function Feed() {
               />
             </div>
           ))}
-          <div className="feed-end">
-            <p className="muted">You have seen all videos.</p>
-          </div>
         </section>
 
         {/* Fixed part: does not scroll, always for the video on screen */}
