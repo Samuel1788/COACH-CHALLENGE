@@ -96,7 +96,8 @@ COACH CHALLENGE/
 ├── .env.example               vzor pre kľúče k Supabase
 ├── public/
 │   ├── logo.png               logo v hornom bare
-│   └── favicon.png            ikonka na karte prehliadača
+│   ├── favicon.png            ikonka na karte prehliadača
+│   └── apple-touch-icon.png   ikona po pridaní na plochu iPhonu
 ├── supabase/
 │   └── schema.sql             celá databáza: tabuľky, funkcie, pravidlá
 └── src/
@@ -166,6 +167,13 @@ export default defineConfig({
 ### 7.2 index.html: nastavenia pre mobil
 
 `viewport-fit=cover` dovolí aplikácii využiť celú obrazovku aj na iPhone s výrezom. CSS potom pomocou `env(safe-area-inset-*)` odsadí obsah od výrezu a spodnej lišty. Výška aplikácie je `100dvh`, teda skutočná viditeľná výška aj s lištami prehliadača.
+
+| Nastavenie v `index.html` | Čo robí |
+|---|---|
+| `<html lang="en" translate="no">` a `<meta name="google" content="notranslate">` | prehliadač (napr. Chrome s Google Prekladačom) neponúkne ani nespraví automatický preklad. Aplikácia je zámerne v angličtine. |
+| `<title>Coach Challenge</title>` | názov na karte prehliadača aj pod ikonou po pridaní na plochu telefónu |
+| `apple-mobile-web-app-title`, `application-name` | rovnaký krátky názov ikony na ploche pre iPhone a Android |
+| `apple-touch-icon.png` (180 × 180 px) | ikona na ploche iPhonu: logo na tmavomodrom pozadí |
 
 ### 7.3 src/lib/supabase.js: pripojenie k databáze
 
