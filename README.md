@@ -96,8 +96,9 @@ COACH CHALLENGE/
 ├── .env.example               vzor pre kľúče k Supabase
 ├── public/
 │   ├── logo.png               logo v hornom bare
-│   ├── favicon.png            ikonka na karte prehliadača
-│   └── apple-touch-icon.png   ikona po pridaní na plochu iPhonu
+│   ├── favicon.png            ikonka na karte prehliadača (64 px)
+│   ├── apple-touch-icon.png   ikona na ploche iPhonu (180 px)
+│   └── icon-192/512.png       ikona na ploche Androidu
 ├── supabase/
 │   └── schema.sql             celá databáza: tabuľky, funkcie, pravidlá
 └── src/
@@ -173,7 +174,9 @@ export default defineConfig({
 | `<html lang="en" translate="no">` a `<meta name="google" content="notranslate">` | prehliadač (napr. Chrome s Google Prekladačom) neponúkne ani nespraví automatický preklad. Aplikácia je zámerne v angličtine. |
 | `<title>Coach Challenge</title>` | názov na karte prehliadača aj pod ikonou po pridaní na plochu telefónu |
 | `apple-mobile-web-app-title`, `application-name` | rovnaký krátky názov ikony na ploche pre iPhone a Android |
-| `apple-touch-icon.png` (180 × 180 px) | ikona na ploche iPhonu: logo na tmavomodrom pozadí |
+| `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` | ikona na ploche iPhonu a Androidu |
+
+**Ikona aplikácie:** biele „CC“ hokejovým písmom na modrom pozadí s červeno-bielym pruhom. Celé logo má veľa malých detailov a v malej ikone by bolo nečitateľné, preto má ikona jednoduchý tvar vo farbách loga. Telefón zaobľuje rohy ikony, preto je dôležitý obsah v strede.
 
 ### 7.3 src/lib/supabase.js: pripojenie k databáze
 
@@ -718,7 +721,7 @@ Limity sa menia (Netlify ich naposledy zmenil v apríli 2026). Aktuálne sú na 
 |---|---|
 | videá sa prehrávajú priamo z YouTube | žiadne video neprechádza cez Netlify ani Supabase |
 | administrácia je samostatný súbor (12 kB), načíta sa až pri otvorení | bežný používateľ sťahuje menej |
-| logo 168 × 132 px (45 kB), favicon 64 × 64 px (9 kB) | ostré aj na displeji s vysokým rozlíšením, pritom malé |
+| logo 168 × 132 px (45 kB), favicon 64 × 64 px (4 kB) | ostré aj na displeji s vysokým rozlíšením, pritom malé |
 | písma sú súčasťou aplikácie | žiadne požiadavky na cudzie servery |
 | naraz najviac 3 YouTube prehrávače | plynulé posúvanie aj na slabšom telefóne |
 
