@@ -911,21 +911,24 @@ loopTimer = setInterval(() => {
 
 ```
 YOUR CALL: NO FOUL
-EVERYONE                       6 votes
+EVERYONE
 [██████ červená ██████|██████ modrá ██████]
 FOUL 50%                   NO FOUL 50%  ← tvoja voľba podčiarknutá
 ┌ 👤 FANS ────────┐ ┌ 🎺 REFEREES ────┐
-│ Foul      50%   │ │ Foul      50%   │
-│ No foul   50%   │ │ No foul   50%   │
-│ 4 votes · you   │ │ 2 votes         │  ← tvoja skupina s bielym okrajom
-└─────────────────┘ └─────────────────┘
+│ Foul      50%   │ │ Foul       –    │  ← „–“ = z rozhodcov ešte
+│ No foul   50%   │ │ No foul    –    │     nikto nehlasoval
+└─────────────────┘ └─────────────────┘  ← tvoja skupina má biely okraj
 [        NEXT VIDEO        ]
 ```
 
 3. **NEXT VIDEO** zavrie okienko a posunie feed na ďalšie video.
 4. Pri odhlasovanom videe svieti tvoja voľba s nápisom **YOUR CALL**, druhé tlačidlo je stlmené. Ťuknutím na ktorékoľvek sa štatistika ukáže znova (`get_vote_result`).
 
-Percentá sa počítajú v aplikácii z počtov a vždy dajú spolu 100 % (`NO FOUL = 100 − FOUL`). Keď v skupine ešte nikto nehlasoval, ukáže sa 0 % / 0 % a *0 votes*.
+Percentá sa počítajú v aplikácii z počtov a vždy dajú spolu 100 % (`NO FOUL = 100 − FOUL`). Keď v skupine ešte nikto nehlasoval, namiesto percent je „–“.
+
+> **Zmena počas kroku:** okienko pôvodne ukazovalo aj počty hlasov (*6 votes*, *1 vote · you*, *0 votes*) a štítok *Your group*. Bolo to nezrozumiteľné, preto sú preč. Ostali iba percentá. Počty hlasov vidí admin v zozname klipov.
+
+> **Zmena počas kroku:** v hornom bare je vedľa ikony účtu malým písmom **meno** prihláseného (z profilu, inak časť e-mailu pred @). Dlhé meno sa skráti s „…“, aby nenarazilo do nápisu COACH CHALLENGE.
 
 ### 31.4 Susedné videá sa načítajú vopred: po posune hrajú hneď
 

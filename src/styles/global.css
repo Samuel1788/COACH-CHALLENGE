@@ -112,6 +112,7 @@ code {
 }
 
 .topbar-brand {
+  flex: none; /* the name next to the account icon gives way first */
   display: flex;
   align-items: center;
   gap: 10px;
@@ -135,7 +136,32 @@ code {
 }
 
 
+.topbar-account {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: 8px;
+  color: var(--white);
+  text-decoration: none;
+}
+
+/* signed-in user's name, small, left of the icon */
+.topbar-user {
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .icon-btn {
+  flex: none;
   width: 44px;
   height: 44px;
   display: grid;
@@ -146,7 +172,8 @@ code {
   text-decoration: none;
 }
 
-.icon-btn:active {
+.icon-btn:active,
+.topbar-account:active .icon-btn {
   background: var(--navy-950);
 }
 
@@ -609,6 +636,7 @@ code {
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+
 
 .stat-row-top {
   display: flex;

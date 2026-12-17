@@ -3,6 +3,7 @@ import { UserIcon, WhistleIcon } from './icons.jsx';
 
 // Stats shown right after voting (same pop-up style as other notices):
 // overall split, then Fans vs Referees side by side; your vote and group highlighted.
+// Only percentages – no vote counts.
 export default function ResultPopup({ result, onClose, onNext }) {
   const mine = result.my_decision;
   const overall = percents(result.overall);
@@ -14,7 +15,6 @@ export default function ResultPopup({ result, onClose, onNext }) {
         <div className="stats-block">
           <div className="stats-head">
             <span>Everyone</span>
-            <span className="stats-count">{result.overall.total} {result.overall.total === 1 ? 'vote' : 'votes'}</span>
           </div>
           <SplitBar foul={overall.foul} noFoul={overall.noFoul} mine={mine} big />
         </div>
@@ -29,9 +29,9 @@ export default function ResultPopup({ result, onClose, onNext }) {
                   {g.group === 'referees' ? <WhistleIcon size={20} /> : <UserIcon size={18} />}
                   <span>{g.group === 'referees' ? 'Referees' : 'Fans'}</span>
                 </div>
-                <Row label="Foul" value={p.foul} tone="red" />
-                <Row label="No foul" value={p.noFoul} tone="blue" />
-                <span className="stats-count">{g.total} {g.total === 1 ? 'vote' : 'votes'}{isMine ? ' · you' : ''}</span>
+                {/* nobody from this group voted yet -> "–" instead of a misleading 0 % */}
+                <Row label="Foul" value={g.total ? p.foul : null} tone="red" />
+                <Row label="No foul" value={g.total ? p.noFoul : null} tone="blue" />
               </div>
             );
           })}
@@ -70,10 +70,10 @@ function Row({ label, value, tone }) {
     <div className="stat-row">
       <div className="stat-row-top">
         <span>{label}</span>
-        <strong>{value}%</strong>
+        <strong>{value === null ? '–' : `${value}%`}</strong>
       </div>
       <div className="stat-track">
-        <div className={`stat-fill ${tone}`} style={{ width: `${value}%` }} />
+        <div className={`stat-fill ${tone}`} style={{ width: `${value ?? 0}%` }} />
       </div>
     </div>
   );

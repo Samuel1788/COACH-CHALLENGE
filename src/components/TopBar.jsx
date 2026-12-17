@@ -9,6 +9,7 @@ import { UserIcon, WhistleIcon } from './icons.jsx';
 //   referee        -> whistle   (opens the profile)
 //   fan            -> person    (opens the profile)
 //   signed out     -> person    (opens sign in)
+// A signed-in user also sees their name, small, next to the icon.
 export default function TopBar() {
   const { user, profile, isAdmin } = useAuth();
   const types = useViewerTypes();
@@ -16,6 +17,9 @@ export default function TopBar() {
   let to = '/login';
   let label = 'Sign in';
   let icon = <UserIcon />;
+
+  // name from the profile, else the part of the e-mail before @
+  const name = user ? (profile?.display_name || user.email?.split('@')[0] || '') : '';
 
   if (user) {
     to = '/profile';
@@ -35,8 +39,9 @@ export default function TopBar() {
         <img src="./logo.png" alt="" className="topbar-logo" />
         <span className="topbar-name">Coach Challenge</span>
       </Link>
-      <Link to={to} className={`icon-btn${isAdmin ? ' icon-btn-admin' : ''}`} aria-label={label}>
-        {icon}
+      <Link to={to} className="topbar-account" aria-label={name ? `${label}: ${name}` : label}>
+        {name && <span className="topbar-user">{name}</span>}
+        <span className={`icon-btn${isAdmin ? ' icon-btn-admin' : ''}`}>{icon}</span>
       </Link>
     </header>
   );
