@@ -20,9 +20,6 @@ export function useEditorPlayer(youtubeId, initialTime = 0) {
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(initialTime);
   const [duration, setDuration] = useState(0);
-  const [rate, setRate] = useState(1);
-  const [rates, setRates] = useState([1]);
-  const [muted, setMuted] = useState(true);
 
   useEffect(() => {
     if (!youtubeId) return undefined;
@@ -44,7 +41,6 @@ export function useEditorPlayer(youtubeId, initialTime = 0) {
           onReady: (e) => {
             e.target.mute();
             e.target.playVideo();
-            setRates(e.target.getAvailablePlaybackRates?.() ?? [1]);
             setDuration(e.target.getDuration?.() || 0);
             setReady(true);
           },
@@ -82,8 +78,6 @@ export function useEditorPlayer(youtubeId, initialTime = 0) {
       setReady(false);
       setPlaying(false);
       setDuration(0);
-      setRate(1);
-      setMuted(true);
     };
     // initialTime is only the starting point of a newly loaded video
   }, [youtubeId]);
@@ -91,9 +85,12 @@ export function useEditorPlayer(youtubeId, initialTime = 0) {
   const p = () => (ready ? playerRef.current : null);
 
   return {
-    hostRef, ready, playing, time, duration, rate, rates, muted,
+    hostRef, ready, playing, time, duration,
+    // The video starts muted (browsers allow only muted autoplay);
+    // the admin's first tap (play or pause) turns the sound on for good.
     toggle() {
       if (!p()) return;
+      p().unMute();
       if (playing) p().pauseVideo();
       else p().playVideo();
     },
@@ -138,18 +135,6 @@ export function useEditorPlayer(youtubeId, initialTime = 0) {
       player.seekTo(t, true);
       pendingRef.current = { t, until: Date.now() + 3000 };
       setTime(t);
-    },
-    setSpeed(r) {
-      if (!p()) return;
-      const next = rate === r ? 1 : r;
-      p().setPlaybackRate(next);
-      setRate(next);
-    },
-    toggleMute() {
-      if (!p()) return;
-      if (muted) p().unMute();
-      else p().mute();
-      setMuted(!muted);
     },
   };
 }

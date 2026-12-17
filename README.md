@@ -609,7 +609,7 @@ Editor sa zmestí na jednu obrazovku telefónu, bez scrollovania. Ovláda sa jed
 [START]
 [-1S] [-0.1S] [START 0:37.8] [+0.1S] [+1S]
 [-1S] [-0.1S] [ END 0:45.0 ] [+0.1S] [+1S]
-[PLAY] [0.5×] [SOUND]               7.2 s
+[            PLAY / PAUSE           ]
 [WHOLE VIDEO | PORTRAIT FRAME]
 [Title …                    ] [PUBLISHED]
 [             SAVE CLIP              ]
@@ -618,8 +618,9 @@ Editor sa zmestí na jednu obrazovku telefónu, bez scrollovania. Ovláda sa jed
 1. **Odkaz:** podporované sú `youtube.com/watch?v=…`, `youtu.be/…`, `youtube.com/shorts/…`, `…/embed/…` aj samotné 11-znakové ID (`parseYouTubeId` v `youtube.js`).
 2. **Os:** jedna os cez celé video. Pri novom klipe je START na začiatku a END na konci videa. Úchyty sa ťahajú priamo na osi, START má štítok dole a END hore, aby sa pri krátkom klipe neprekrývali.
 3. **Doladenie:** tlačidlá −1 s, −0,1 s, +0,1 s, +1 s pre START aj END. Ťuknutím na červený čas skočí video na to miesto.
-4. **Rámček:** pri *Portrait frame* sa svetlý rámček ťahá priamo po videu. Ťuknutie do videa ďalej spúšťa a zastavuje prehrávanie.
-5. **Názov a stav:** ťuknutím na PUBLISHED / DRAFT sa stav prepne. **Save clip** klip uloží.
+4. **Prehrávanie:** video v editore štartuje stlmené (prehliadače inak nedovolia automatické spustenie). Prvé ťuknutie na Play / Pause alebo do videa zapne zvuk.
+5. **Rámček:** pri *Portrait frame* sa svetlý rámček ťahá priamo po videu. Ťuknutie do videa ďalej spúšťa a zastavuje prehrávanie.
+6. **Názov a stav:** ťuknutím na PUBLISHED / DRAFT sa stav prepne. **Save clip** klip uloží.
 
 Kontroly pred uložením: platný odkaz, vyplnený názov, END aspoň 0,5 s po START a oba časy vo vnútri videa.
 

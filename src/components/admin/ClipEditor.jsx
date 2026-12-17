@@ -167,7 +167,8 @@ export default function ClipEditor({ video, onDone }) {
               <button key={n} type="button" className="ctrl" onClick={() => moveEdge(which, value + n)} disabled={!player.ready}>{n}s</button>
             ))}
             <button type="button" className="edge-value" onClick={() => player.seek(value)} disabled={!player.ready}>
-              <small>{which}</small> {formatTime(value)}
+              <small>{which}</small>
+              <span>{formatTime(value)}</span>
             </button>
             {NUDGES.slice(2).map((n) => (
               <button key={n} type="button" className="ctrl" onClick={() => moveEdge(which, value + n)} disabled={!player.ready}>+{n}s</button>
@@ -176,19 +177,9 @@ export default function ClipEditor({ video, onDone }) {
         );
       })}
 
-      <div className="editor-controls">
-        <button type="button" className="ctrl" onClick={player.toggle} disabled={!player.ready}>
-          {player.playing ? 'Pause' : 'Play'}
-        </button>
-        <button type="button" className="ctrl" onClick={() => player.setSpeed(0.5)} aria-pressed={player.rate === 0.5}
-          disabled={!player.rates.includes(0.5)}>0.5×</button>
-        <button type="button" className="ctrl" onClick={player.toggleMute} disabled={!player.ready}>
-          {player.muted ? 'Sound' : 'Mute'}
-        </button>
-        <span className="clip-length" title="Clip length">
-          {clipEnd - start < 60 ? `${(clipEnd - start).toFixed(1)} s` : formatTime(clipEnd - start)}
-        </span>
-      </div>
+      <button type="button" className="ctrl editor-play" onClick={player.toggle} disabled={!player.ready}>
+        {player.playing ? 'Pause' : 'Play'}
+      </button>
 
       <FramePicker value={cropX} onChange={setCropX} />
 

@@ -1101,22 +1101,26 @@ code {
 /* START / END rows: -1s -0.1s [value] +0.1s +1s */
 .edge-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.7fr 1fr 1fr;
+  /* minmax(0, …): column widths never depend on the text, so both rows match */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
 }
 
 .edge-row .ctrl,
-.editor-controls .ctrl,
+.editor-play,
 .editor-title .ctrl {
   min-height: 38px;
   font-size: 15px;
 }
 
 .edge-value {
-  display: flex;
+  /* fixed label column + equal-width digits: START and END times line up */
+  display: grid;
+  grid-template-columns: 34px 1fr;
   align-items: baseline;
-  justify-content: center;
-  gap: 6px;
+  padding: 0 8px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
   background: var(--red);
   border: 0;
   font-family: var(--font-display);
@@ -1133,19 +1137,8 @@ code {
   text-transform: uppercase;
 }
 
-.editor-controls {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-}
-
-.clip-length {
-  min-width: 56px;
-  text-align: right;
-  font-family: var(--font-display);
-  font-weight: 700;
-  color: var(--silver);
+.editor-play {
+  flex: none;
 }
 
 .tabs-small .tab {
@@ -1179,7 +1172,7 @@ code {
   .admin-editor { gap: 4px; padding-top: 6px; }
   .timeline { height: 30px; margin: 17px 10px; }
   .edge-row .ctrl,
-  .editor-controls .ctrl,
+  .editor-play,
   .editor-title .ctrl,
   .tabs-small .tab,
   .editor-top .ctrl,
