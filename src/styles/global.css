@@ -1209,3 +1209,18 @@ code {
   .input-small { padding: 4px 10px; }
   .btn-save { min-height: 42px; }
 }
+
+/* time left before the result pop-up closes by itself */
+.popup-timer {
+  height: 4px;
+  margin-top: 14px;
+  background: var(--accent, var(--white));
+  transform-origin: left;
+  animation: popup-timer linear forwards;
+}
+
+@keyframes popup-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+

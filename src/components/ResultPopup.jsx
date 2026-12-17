@@ -1,13 +1,26 @@
+import { useEffect, useRef } from 'react';
 import Popup from './Popup.jsx';
 import { UserIcon, WhistleIcon } from './icons.jsx';
 
 // Stats shown right after voting (same pop-up style as other notices):
 // overall split, then Fans vs Referees side by side; your vote and group highlighted.
-// Only percentages – no vote counts.
-export default function ResultPopup({ result, onClose, onNext }) {
+// Only percentages – no vote counts. Closes by itself after 5 s (a thin bar
+// shows the time left) or on a tap outside; tapping your vote shows it again.
+const SHOW_MS = 5000;
+
+export default function ResultPopup({ result, onClose }) {
   const mine = result.my_decision;
   const overall = percents(result.overall);
   const groups = result.groups ?? [];
+
+  // The feed re-renders often (e.g. when the video starts playing), so
+  // onClose is read from a ref: only a new result restarts the 5 s.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const timer = setTimeout(() => closeRef.current(), SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [result]);
 
   return (
     <Popup title={`Your call: ${mine === 'foul' ? 'Foul' : 'No foul'}`} tone={mine === 'foul' ? 'red' : 'blue'} onClose={onClose}>
@@ -38,7 +51,7 @@ export default function ResultPopup({ result, onClose, onNext }) {
         </div>
       </div>
 
-      <button type="button" className="btn btn-blue btn-block" onClick={onNext}>Next video</button>
+      <div className="popup-timer" style={{ animationDuration: `${SHOW_MS}ms` }} aria-hidden="true" />
     </Popup>
   );
 }

@@ -95,12 +95,6 @@ export default function Feed() {
     else if (data) setResult(data);
   }, []);
 
-  function nextVideo() {
-    setResult(null);
-    const root = feedRef.current;
-    if (root) root.scrollTo({ top: (active + 1) * root.clientHeight, behavior: 'smooth' });
-  }
-
   if (videos === null) {
     return <section className="screen screen-center"><p className="muted">Loading…</p></section>;
   }
@@ -149,7 +143,7 @@ export default function Feed() {
         />
       </div>
 
-      {result && <ResultPopup result={result} onClose={() => setResult(null)} onNext={nextVideo} />}
+      {result && <ResultPopup result={result} onClose={() => setResult(null)} />}
       {askLogin && <LoginPrompt onClose={() => setAskLogin(false)} />}
       {error && (
         <Popup title="Something went wrong" onClose={() => setError('')}>

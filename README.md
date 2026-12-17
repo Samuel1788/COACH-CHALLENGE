@@ -918,13 +918,17 @@ FOUL 50%                   NO FOUL 50%  ← tvoja voľba podčiarknutá
 │ Foul      50%   │ │ Foul       –    │  ← „–“ = z rozhodcov ešte
 │ No foul   50%   │ │ No foul    –    │     nikto nehlasoval
 └─────────────────┘ └─────────────────┘  ← tvoja skupina má biely okraj
-[        NEXT VIDEO        ]
+[▬▬▬▬▬▬▬▬▬▬▬▬▬            ]  ← ubúdajúci pásik: o 5 s sa okienko zavrie
 ```
 
-3. **NEXT VIDEO** zavrie okienko a posunie feed na ďalšie video.
+3. Okienko sa **samo zavrie po 5 sekundách** (pásik dole ukazuje, koľko zostáva), skôr ho zavrieš ťuknutím mimo neho. Na ďalšie video sa posunieš scrollom.
 4. Pri odhlasovanom videe svieti tvoja voľba s nápisom **YOUR CALL**, druhé tlačidlo je stlmené. Ťuknutím na ktorékoľvek sa štatistika ukáže znova (`get_vote_result`).
 
 Percentá sa počítajú v aplikácii z počtov a vždy dajú spolu 100 % (`NO FOUL = 100 − FOUL`). Keď v skupine ešte nikto nehlasoval, namiesto percent je „–“.
+
+> **Zmena počas kroku:** tlačidlo **NEXT VIDEO** je preč. Okienko sa po 5 sekundách zavrie samo a ďalej sa posúva scrollom. Opätovným ťuknutím na FOUL / NO FOUL sa okienko ukáže znova. Hlas sa zmeniť nedá, tak sme sa dohodli.
+
+> **Chyba, na ktorú sme narazili:** časovač 5 s bol najprv naviazaný na `onClose`. Feed sa prekresľuje často (napr. keď sa video rozbehne) a vtedy vzniká nová funkcia `onClose`, takže by sa časovač stále spúšťal odznova. Teraz je `onClose` v `useRef` a časovač sa spustí iba pri novom výsledku.
 
 > **Zmena počas kroku:** okienko pôvodne ukazovalo aj počty hlasov (*6 votes*, *1 vote · you*, *0 votes*) a štítok *Your group*. Bolo to nezrozumiteľné, preto sú preč. Ostali iba percentá. Počty hlasov vidí admin v zozname klipov.
 
@@ -973,7 +977,8 @@ Test bežal automaticky v Chrome (Playwright, obrazovka 390 × 844 ako iPhone) p
 | neprihlásený: FOUL → okienko *Sign in to vote* | ✔ |
 | prihlásenie admina → ikona **A** | ✔ |
 | NO FOUL → *YOUR CALL: NO FOUL*, Everyone 50 % / 50 % (6 hlasov), Fans 50 / 50 (4, you), Referees 50 / 50 (2) | ✔ čísla sedia s databázou |
-| NEXT VIDEO → feed presne na 2. videu | ✔ |
+| okienko sa samo zavrie po 5,0 s; ťuknutie mimo neho ho zavrie skôr | ✔ |
+| po hlasovaní FOUL ťuknutie na NO FOUL → znova okienko *Your call: Foul*, hlas sa nezmenil | ✔ |
 | návrat na 1. video → NO FOUL označené *YOUR CALL* | ✔ |
 | po posune na ďalšie video sa ovládanie ani FOUL / NO FOUL nepohnú (rovnaká poloha) | ✔ |
 | pevné tlačidlá ovládajú video na obrazovke (PAUSE → PLAY) a hlas patrí jemu | ✔ |
@@ -992,7 +997,7 @@ V databáze sú teraz **2 testovacie videá** (*TEST clip 1*, *TEST clip 2*, uk�
 2. Video sa spustí samé bez zvuku, ikonou 🔇 vpravo dole zapneš zvuk.
 3. Vyskúšaj PAUSE, 0.5×, 0.25×. Video sa po 8 sekundách vráti na začiatok úseku.
 4. Ťukni na FOUL bez prihlásenia → výzva na prihlásenie.
-5. Prihlás sa, zahlasuj → okienko so štatistikou → NEXT VIDEO.
+5. Prihlás sa, zahlasuj → okienko so štatistikou → o 5 s samo zmizne.
 6. Potiahni prstom / kolieskom hore a dole medzi videami.
 
 **Na mobile v tej istej Wi-Fi:** spusti `npm run dev -- --host`. Vite vypíše aj adresu typu `http://192.168.x.x:5173`. Tú otvor v telefóne.
